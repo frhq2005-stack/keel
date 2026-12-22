@@ -3,6 +3,8 @@ package com.keel.domain
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 /**
  * When a habit is expected.
@@ -11,15 +13,23 @@ import java.time.temporal.ChronoUnit
  * answer honestly. Dates are always local dates supplied by the caller; the domain
  * never reads a clock or a time zone, so DST and travel cannot change a result.
  */
+@Serializable
 sealed interface Schedule {
 
     fun isDueOn(date: LocalDate, done: Set<LocalDate>): Boolean
 
+    @Serializable
+    @SerialName("daily")
     data object Daily : Schedule {
         override fun isDueOn(date: LocalDate, done: Set<LocalDate>): Boolean = true
     }
 
-    data class Weekdays(val days: Set<DayOfWeek>) : Schedule {
+    @Serializable
+    @SerialName("weekdays")
+    data class Weekdays(
+        @Serializable(with = DayOfWeekSetSerializer::class)
+        val days: Set<DayOfWeek>,
+    ) : Schedule {
         override fun isDueOn(date: LocalDate, done: Set<LocalDate>): Boolean = date.dayOfWeek in days
     }
 
@@ -27,6 +37,8 @@ sealed interface Schedule {
      * N times in each ISO week (Monday to Sunday). Due on every day of the week
      * until the quota is met, so the user may do it early.
      */
+    @Serializable
+    @SerialName("per_week")
     data class PerWeek(val times: Int) : Schedule {
         init {
             require(times > 0) { "times must be positive" }
@@ -40,7 +52,13 @@ sealed interface Schedule {
      * Every N days counting from [anchor]. The anchor itself is a due day.
      * Days before the anchor are never due.
      */
-    data class EveryNDays(val n: Int, val anchor: LocalDate) : Schedule {
+    @Serializable
+    @SerialName("every_n_days")
+    data class EveryNDays(
+        val n: Int,
+        @Serializable(with = LocalDateSerializer::class)
+        val anchor: LocalDate,
+    ) : Schedule {
         init {
             require(n > 0) { "n must be positive" }
         }

@@ -21,3 +21,12 @@ Codec round trip for every event type; Flow emits the folded state; verify passe
 ## Plan
 
 ## Result
+Now works:
+- kotlinx.serialization 1.11.0 codec for every `HabitEvent`, with stable `@SerialName` tags and custom serializers for `LocalDate`, date ranges and `DayOfWeek` (all in `:core:domain`, still pure Kotlin).
+- `EventCodec` maps `HabitEvent` to `EventEntity` and back; unknown or corrupt payloads decode to null instead of crashing.
+- `EventRepository`: `state: Flow<HabitState>` folds the decoded log, `append(event, meta)` returns false when the event id is already stored.
+- Tests: every event type round trip, row columns, unknown/corrupt payload skipped; Flow emits the folded state, duplicate append changes nothing, a broken row does not hide good ones.
+- `./gradlew :core:data:testDebugUnitTest` -> BUILD SUCCESSFUL.
+- `./scripts/verify.sh` -> `OK  APK: dist/keel-41ba1bc.apk` (exit 0).
+
+Not tested on a device.
