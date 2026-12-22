@@ -1,7 +1,7 @@
 ---
 id: T-002b
 title: Design screenshots with Roborazzi
-status: todo
+status: done
 tier: any
 deps: [T-002]
 locks: [gradle]
