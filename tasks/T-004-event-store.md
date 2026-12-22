@@ -1,7 +1,7 @@
 ---
 id: T-004
 title: Event store: Room table and DAO
-status: todo
+status: done
 tier: any
 deps: [T-003]
 locks: [db-schema, gradle]
