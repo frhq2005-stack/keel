@@ -4,6 +4,7 @@ You are building a native Android habit and app-blocking app. You have a small c
 Files in this repo are your only memory. If it is not written and pushed, it did not happen.
 
 ## Session loop (every run, in order)
+0. Read `HANDOFF.md` (one page of context from the last session).
 1. `./scripts/start.sh <your-agent-id>`   (syncs, shows status, claims one task)
 2. Read ONLY: this file, your task card, and the files the card lists under "Read".
 3. Write a plan of at most 6 lines in the card under "## Plan".
@@ -11,7 +12,8 @@ Files in this repo are your only memory. If it is not written and pushed, it did
 5. `./scripts/verify.sh`  must pass.
 6. Fill "## Result" in the card, then run `./scripts/finish.sh <T-id> <agent-id>`.
    Run `./scripts/checkpoint.sh <T-id>` after every working step, so a reset loses nothing.
-7. Report: what works, what does not, APK path, exact steps to test on a phone. Stop.
+7. Report: what works, what does not, APK path, exact steps to test on a phone. Update
+   `HANDOFF.md` (state, next, open issues) before you stop.
 
 One task per session. If it is too big, split it into new cards and do the first one.
 
