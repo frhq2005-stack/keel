@@ -15,6 +15,9 @@ object KeelSpace {
 
     val screen = lg
     val touchTarget = 48.dp
+
+    /** Room under a list so the floating action button never covers the last row. */
+    val fabClearance = 96.dp
 }
 
 val KeelShapes = Shapes(

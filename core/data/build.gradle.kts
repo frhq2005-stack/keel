@@ -31,7 +31,8 @@ ksp {
 dependencies {
     implementation(project(":core:domain"))
 
-    implementation(libs.androidx.room3.runtime)
+    api(libs.androidx.room3.runtime)
+    implementation(libs.androidx.sqlite.framework)
     ksp(libs.androidx.room3.compiler)
     implementation(libs.kotlinx.serialization.json)
 
