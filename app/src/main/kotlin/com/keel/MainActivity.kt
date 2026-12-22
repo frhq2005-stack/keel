@@ -1,0 +1,21 @@
+package com.keel
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.keel.ui.theme.KeelTheme
+import com.keel.ui.today.TodayScreen
+
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            KeelTheme {
+                TodayScreen()
+            }
+        }
+    }
+}
