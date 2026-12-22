@@ -97,7 +97,9 @@ fun KeelCheck(
                 .background(container),
             contentAlignment = Alignment.Center,
         ) {
-            CheckGlyph(color = mark, modifier = Modifier.size(16.dp))
+            if (checked) {
+                CheckGlyph(color = mark, modifier = Modifier.size(16.dp))
+            }
         }
     }
 }

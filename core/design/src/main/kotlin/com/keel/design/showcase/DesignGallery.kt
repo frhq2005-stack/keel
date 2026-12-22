@@ -1,6 +1,5 @@
 package com.keel.design.showcase
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,14 +22,16 @@ import com.keel.design.theme.TabularNumbers
 /** Everything in the design system on one page. Used by previews and screenshot tests. */
 @Composable
 fun DesignGallery(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(KeelSpace.screen),
-        verticalArrangement = Arrangement.spacedBy(KeelSpace.xl),
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
     ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(KeelSpace.screen),
+            verticalArrangement = Arrangement.spacedBy(KeelSpace.xl),
+        ) {
         Column(verticalArrangement = Arrangement.spacedBy(KeelSpace.xs)) {
             Text("Calm pressure", style = MaterialTheme.typography.headlineLarge)
             Text(
@@ -88,6 +90,7 @@ fun DesignGallery(modifier: Modifier = Modifier) {
             Text("14/20 label", style = MaterialTheme.typography.labelLarge)
             Text("12/16 caption", style = MaterialTheme.typography.bodySmall)
         }
+    }
     }
 }
 
