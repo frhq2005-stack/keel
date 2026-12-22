@@ -1,7 +1,7 @@
 ---
 id: T-001
 title: Skeleton app and first debug APK
-status: todo
+status: done
 tier: any
 deps: [T-000]
 locks: [gradle]
