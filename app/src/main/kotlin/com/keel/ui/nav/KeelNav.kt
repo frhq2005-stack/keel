@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.keel.AppContainer
+import com.keel.ui.focus.FocusScreen
 import com.keel.ui.placeholder.PlaceholderScreen
 import com.keel.ui.today.TodayScreen
 import com.keel.ui.today.TodayViewModel
@@ -79,12 +80,7 @@ fun KeelNav(container: AppContainer, modifier: Modifier = Modifier) {
             },
             entryProvider = entryProvider {
                 entry<TodayKey> { TodayRoute(container) }
-                entry<FocusKey> {
-                    PlaceholderScreen(
-                        title = "Focus",
-                        message = "Blocked apps, strictness and earned minutes will live here.",
-                    )
-                }
+                entry<FocusKey> { FocusScreen() }
                 entry<ProgressKey> {
                     PlaceholderScreen(
                         title = "Progress",

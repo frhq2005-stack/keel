@@ -46,8 +46,7 @@ class KeelNavTest {
         compose.onNode(isToggleable()).assertIsOff()
 
         compose.onNodeWithText("Focus").performClick()
-        compose.onNodeWithText("Blocked apps, strictness and earned minutes will live here.")
-            .assertIsDisplayed()
+        compose.onNodeWithText("Usage access").assertIsDisplayed()
     }
 
     /** The stored log reaches the UI through Room, so wait for the toggle instead of asserting at once. */

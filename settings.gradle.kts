@@ -16,6 +16,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "keel"
 include(":app")
+include(":enforce")
 include(":core:design")
 include(":core:data")
 include(":core:domain")

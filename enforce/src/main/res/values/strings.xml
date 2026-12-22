@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_title">Keel is holding this app</string>
+    <string name="overlay_body">Finish one habit to earn it back.</string>
+    <string name="overlay_home">Go home</string>
+
+    <string name="watch_channel_name">Watching the foreground app</string>
+    <string name="watch_title">Keel is watching</string>
+    <string name="watch_text">One demo app is blocked while you test.</string>
+    <string name="watch_stop">Stop</string>
+</resources>
