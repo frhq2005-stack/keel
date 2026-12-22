@@ -1,7 +1,7 @@
 ---
 id: T-002
 title: Design system v1
-status: todo
+status: done
 tier: any
 deps: [T-001]
 locks: [gradle]
