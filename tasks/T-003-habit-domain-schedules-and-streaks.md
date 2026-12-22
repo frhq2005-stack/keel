@@ -1,7 +1,7 @@
 ---
 id: T-003
 title: Habit domain: schedules and streaks
-status: todo
+status: done
 tier: any
 deps: [T-001]
 locks: []
