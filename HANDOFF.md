@@ -10,20 +10,24 @@ The repo is the memory: if it is not here and pushed, it did not happen.
    (through the normal task flow, or directly for this file alone).
 
 ## Current state
-- Date: 2026-12-22. Branch `main`. Last commit: T-005 (Today screen and add habit).
+- Date: 2026-12-22. Branch `main`. Last commit: T-006 (foreground watcher spike).
 - Done: T-000 (machine check), T-001 (skeleton + first APK), T-002 (design system),
   T-002b (Roborazzi screenshots), T-003 (habit domain), T-004 (Room event store),
   T-004b (event codec + repository Flow), T-005 (Navigation 3 shell, Today screen,
-  add habit, tick + undo, persisted through Room).
-- Modules: `:app`, `:core:design`, `:core:domain`, `:core:data`. All tests and
-  `./scripts/verify.sh` pass as of the last commit.
-- The app now opens on a four-tab Navigation 3 shell. Today is real; Focus, Progress
-  and You are placeholders.
+  add habit, tick + undo, persisted through Room), T-006 (`:enforce` spike: usage
+  access + overlay permission flow, foreground watcher service, block overlay for
+  one hard-coded package, ADR 0003).
+- Modules: `:app`, `:core:design`, `:core:domain`, `:core:data`, `:enforce`. All tests
+  and `./scripts/verify.sh` pass as of the last commit.
+- The app opens on a four-tab Navigation 3 shell. Today is real; Focus has the
+  permission setup and the spike watcher switch; Progress and You are placeholders.
 
 ## Next
-- T-006: SPIKE foreground app detection and block screen. Read `docs/PLATFORM.md` first.
-- Then T-007 (block rules and `decide()`), T-008 (earn your apps, MVP). T-009 and T-012
-  are unblocked by T-005 but are lower priority than the blocking loop.
+- T-007: block rules and `decide()`. Read `docs/PLATFORM.md` and ADR 0003 first.
+- The human still needs to fill ADR 0003 with real phone numbers (delay, battery,
+  survival) before we trust the watcher.
+- Then T-008 (earn your apps, MVP). T-009 and T-012 are unblocked by T-005 but are
+  lower priority than the blocking loop.
 - Read `docs/DESIGN.md` and `docs/PRODUCT.md` before UI work. Use `:core:design`
   components and tokens; no raw colors, dp or sp in feature code.
 
@@ -49,6 +53,10 @@ The repo is the memory: if it is not here and pushed, it did not happen.
   serializable); reopening the app lands on Today.
 - There is no delete-habit event yet, so a habit added by mistake cannot be removed.
 - `EventMetaFactory` uses a local timestamp + counter as HLC until sync (T-013) lands.
+- ADR 0003 (watcher delay, battery, service survival) is **not yet measured**: the human
+  must test on a real phone and fill it in.
+- The watcher has no boot receiver and its status is in-process only; after a reboot or
+  process death nothing pretends to watch (the notification is the honest signal).
 
 ## Rules that keep going well
 - One card per session; split big cards; checkpoint after every working step.
