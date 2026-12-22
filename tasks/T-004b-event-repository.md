@@ -1,7 +1,7 @@
 ---
 id: T-004b
 title: Event repository: codec and Flow of State
-status: todo
+status: done
 tier: any
 deps: [T-004]
 locks: [gradle]
