@@ -1,7 +1,7 @@
 ---
 id: T-000
 title: Machine and repo check
-status: todo
+status: done
 tier: any
 deps: []
 locks: []
