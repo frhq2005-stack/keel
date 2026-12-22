@@ -1,0 +1,59 @@
+package com.keel.domain
+
+import java.time.LocalDate
+
+/** Immutable projection of the event log. Rebuild it from events at any time. */
+data class HabitState(
+    val habits: Map<HabitId, Habit> = emptyMap(),
+    val done: Map<HabitId, Set<LocalDate>> = emptyMap(),
+    val backfilled: Map<HabitId, Set<LocalDate>> = emptyMap(),
+    val slips: Map<HabitId, List<LocalDate>> = emptyMap(),
+    val freezes: Map<HabitId, Set<LocalDate>> = emptyMap(),
+    val vacations: List<ClosedRange<LocalDate>> = emptyList(),
+) {
+    fun habit(id: HabitId): Habit? = habits[id]
+
+    fun isDone(id: HabitId, date: LocalDate): Boolean = done[id]?.contains(date) == true
+
+    fun isBackfilled(id: HabitId, date: LocalDate): Boolean = backfilled[id]?.contains(date) == true
+
+    fun isFrozen(id: HabitId, date: LocalDate): Boolean = freezes[id]?.contains(date) == true
+
+    fun isVacation(date: LocalDate): Boolean = vacations.any { date in it }
+
+    /** All dates with a completion for [id], back-filled or not. */
+    fun doneDates(id: HabitId): Set<LocalDate> = done[id].orEmpty()
+}
+
+fun fold(state: HabitState, event: HabitEvent): HabitState = when (event) {
+    is HabitEvent.Created -> state.copy(habits = state.habits + (event.habit.id to event.habit))
+    is HabitEvent.Ticked -> state.copy(
+        done = state.done.add(event.habitId, event.date),
+        backfilled = if (event.backfilled) {
+            state.backfilled.add(event.habitId, event.date)
+        } else {
+            state.backfilled.remove(event.habitId, event.date)
+        },
+    )
+    is HabitEvent.Unticked -> state.copy(
+        done = state.done.remove(event.habitId, event.date),
+        backfilled = state.backfilled.remove(event.habitId, event.date),
+    )
+    is HabitEvent.Slipped -> state.copy(
+        slips = state.slips + (event.habitId to (state.slips[event.habitId].orEmpty() + event.date)),
+    )
+    is HabitEvent.Froze -> state.copy(
+        freezes = state.freezes.add(event.habitId, event.date),
+    )
+    is HabitEvent.Vacation -> state.copy(vacations = state.vacations + event.days)
+}
+
+fun fold(events: List<HabitEvent>): HabitState = events.fold(HabitState()) { state, event -> fold(state, event) }
+
+private fun Map<HabitId, Set<LocalDate>>.add(id: HabitId, date: LocalDate): Map<HabitId, Set<LocalDate>> =
+    this + (id to (this[id].orEmpty() + date))
+
+private fun Map<HabitId, Set<LocalDate>>.remove(id: HabitId, date: LocalDate): Map<HabitId, Set<LocalDate>> {
+    val dates = this[id].orEmpty() - date
+    return if (dates.isEmpty()) this - id else this + (id to dates)
+}
