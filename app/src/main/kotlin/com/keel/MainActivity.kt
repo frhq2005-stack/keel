@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.keel.ui.theme.KeelTheme
+import com.keel.design.theme.KeelTheme
 import com.keel.ui.today.TodayScreen
 
 class MainActivity : ComponentActivity() {
