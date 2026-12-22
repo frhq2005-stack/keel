@@ -10,20 +10,22 @@ The repo is the memory: if it is not here and pushed, it did not happen.
    (through the normal task flow, or directly for this file alone).
 
 ## Current state
-- Date: 2026-12-22. Branch `main`. Last commit: `8c06c81 T-004b: done (laptop-a)`.
+- Date: 2026-12-22. Branch `main`. Last commit: T-005 (Today screen and add habit).
 - Done: T-000 (machine check), T-001 (skeleton + first APK), T-002 (design system),
   T-002b (Roborazzi screenshots), T-003 (habit domain), T-004 (Room event store),
-  T-004b (event codec + repository Flow).
+  T-004b (event codec + repository Flow), T-005 (Navigation 3 shell, Today screen,
+  add habit, tick + undo, persisted through Room).
 - Modules: `:app`, `:core:design`, `:core:domain`, `:core:data`. All tests and
   `./scripts/verify.sh` pass as of the last commit.
-- The app UI is still the placeholder Today screen. The data and design layers are ready.
+- The app now opens on a four-tab Navigation 3 shell. Today is real; Focus, Progress
+  and You are placeholders.
 
 ## Next
-- T-005: Today screen and add habit (Navigation 3 shell, four tabs, real habit list,
-  tick + undo, add habit in 3 steps or fewer). Then the branding pass and polish.
-- Read `docs/DESIGN.md` and `docs/PRODUCT.md` M1 before coding.
-- Use the `DesignGallery`, `HabitRow`, `ProgressRing`, `PrimaryButton`, `EmptyState` that
-  already exist in `:core:design`.
+- T-006: SPIKE foreground app detection and block screen. Read `docs/PLATFORM.md` first.
+- Then T-007 (block rules and `decide()`), T-008 (earn your apps, MVP). T-009 and T-012
+  are unblocked by T-005 but are lower priority than the blocking loop.
+- Read `docs/DESIGN.md` and `docs/PRODUCT.md` before UI work. Use `:core:design`
+  components and tokens; no raw colors, dp or sp in feature code.
 
 ## Environment facts (this phone)
 - Repo: `/root/projects/habit-kit`, origin `https://github.com/frhq2005-stack/keel` (public).
@@ -43,6 +45,10 @@ The repo is the memory: if it is not here and pushed, it did not happen.
 - The `android` CLI is not installed (Google ships Linux x86_64 only; this phone is arm64).
 - Navigation 3 and Room 3 APIs are new: check the official docs before using them, do not
   rely on memory.
+- The Navigation 3 back stack is not saved across process death yet (keys are not
+  serializable); reopening the app lands on Today.
+- There is no delete-habit event yet, so a habit added by mistake cannot be removed.
+- `EventMetaFactory` uses a local timestamp + counter as HLC until sync (T-013) lands.
 
 ## Rules that keep going well
 - One card per session; split big cards; checkpoint after every working step.
