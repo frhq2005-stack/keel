@@ -1,7 +1,7 @@
 ---
 id: T-009
 title: Reminders and home widget
-status: todo
+status: done
 tier: any
 deps: [T-005, T-002a]
 locks: [manifest, gradle]
