@@ -1,7 +1,7 @@
 ---
 id: T-019
 title: Watcher diagnostics and blocking reliability
-status: todo
+status: done
 tier: any
 deps: [T-006, T-008]
 locks: []
