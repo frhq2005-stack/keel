@@ -6,11 +6,11 @@ The goal is a native Android app (Kotlin, Jetpack Compose) where the user's chos
 open only after their habits are done. It must be beautiful, fast on cheap phones, honest
 about what it can block, and easy to extend.
 
-Your memory is small and resets. The repository is your memory. So:
+Your memory resets between sessions. The repository is your memory. So:
 
-1. Read AGENTS.md. It is your rulebook. Do not read all of docs/ now.
+1. Read AGENTS.md. It is your rulebook.
 2. Run: ./scripts/start.sh laptop-a
-3. Read only your task card and what it lists under "Read".
+3. Read all of docs/, your task card, and the code the task touches.
 4. Do that one task, following the session loop in AGENTS.md.
 5. End with this report and then stop:
    DONE: what now works

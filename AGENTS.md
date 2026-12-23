@@ -1,12 +1,11 @@
 # AGENTS.md (always read this; it is the whole rulebook)
 
-You are building a native Android habit and app-blocking app. You have a small context.
-Files in this repo are your only memory. If it is not written and pushed, it did not happen.
+You are building a native Android habit and app-blocking app. Files in this repo are your only memory. If it is not written and pushed, it did not happen.
 
 ## Session loop (every run, in order)
 0. Read `HANDOFF.md` (one page of context from the last session).
 1. `./scripts/start.sh <your-agent-id>`   (syncs, shows status, claims one task)
-2. Read ONLY: this file, your task card, and the files the card lists under "Read".
+2. Read this file, all of docs/, your task card, and the code the task touches.
 3. Write a plan of at most 6 lines in the card under "## Plan".
 4. Make the smallest change. Compile. Test. Repeat.
 5. `./scripts/verify.sh`  must pass.
@@ -45,7 +44,7 @@ One task per session. If it is too big, split it into new cards and do the first
 - Next tasks:     `./scripts/status.sh`
 - APK:            `dist/` after verify
 
-## Where knowledge lives (read only when the card says, or you need it)
+## Where knowledge lives
 - docs/PRODUCT.md       features and behaviour
 - docs/ARCHITECTURE.md  modules, stack, data flow, how to add a feature
 - docs/PLATFORM.md      Android limits. READ before any blocking, VPN or permission work
