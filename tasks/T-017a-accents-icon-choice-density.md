@@ -20,5 +20,10 @@ Changing the accent repaints every screen and survives a restart; a screenshot p
 in light and dark is recorded and looked at.
 
 ## Plan
+1. Appearance model + store (accent, icon variant) in the app; KeelRoot owns it and feeds KeelTheme.
+2. You tab: real Appearance card (named accent chips, icon chips), honest placeholders for devices/partner.
+3. Launcher icon switching with three activity-alias entries: enable the chosen one first, then disable the others.
+4. Screenshots: AppearanceCard for all 6 accents in light and dark, plus You light/dark/200%, looked at.
+5. Tests: store round trip and fallback, icon alias switching; verify. Density is not faked (see Result).
 
 ## Result

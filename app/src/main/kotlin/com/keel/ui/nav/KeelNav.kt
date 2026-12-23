@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.keel.AppContainer
+import com.keel.appearance.Appearance
 import com.keel.ui.focus.FocusScreen
 import com.keel.ui.focus.FocusViewModel
 import com.keel.ui.placeholder.PlaceholderScreen
@@ -30,6 +31,7 @@ import com.keel.ui.progress.ProgressScreen
 import com.keel.ui.progress.ProgressViewModel
 import com.keel.ui.today.TodayScreen
 import com.keel.ui.today.TodayViewModel
+import com.keel.ui.you.YouScreen
 
 private data object TodayKey
 private data object FocusKey
@@ -50,7 +52,12 @@ private val tabs = listOf(
  * Tapping a tab keeps Today at the root, so back returns to it before exiting.
  */
 @Composable
-fun KeelNav(container: AppContainer, modifier: Modifier = Modifier) {
+fun KeelNav(
+    container: AppContainer,
+    modifier: Modifier = Modifier,
+    appearance: Appearance = Appearance(),
+    onAppearanceChange: (Appearance) -> Unit = {},
+) {
     val backStack = remember { mutableStateListOf<Any>(TodayKey) }
     val activity = LocalActivity.current
 
@@ -85,12 +92,7 @@ fun KeelNav(container: AppContainer, modifier: Modifier = Modifier) {
                 entry<TodayKey> { TodayRoute(container) }
                 entry<FocusKey> { FocusRoute(container) }
                 entry<ProgressKey> { ProgressRoute(container) }
-                entry<YouKey> {
-                    PlaceholderScreen(
-                        title = "You",
-                        message = "Themes, devices, partner and export will live here.",
-                    )
-                }
+                entry<YouKey> { YouScreen(appearance = appearance, onChange = onAppearanceChange) }
             },
         )
     }
