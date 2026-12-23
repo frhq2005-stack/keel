@@ -1,6 +1,9 @@
 package com.keel
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -52,12 +55,23 @@ class KeelNavTest {
         compose.onNodeWithText("Read 10 pages").assertIsDisplayed()
 
         compose.onNode(isToggleable()).performClick()
+        waitForToggle(expected = true)
         compose.onNode(isToggleable()).assertIsOn()
 
         compose.onNodeWithText("Undo").performClick()
+        waitForToggle(expected = false)
         compose.onNode(isToggleable()).assertIsOff()
 
         compose.onNodeWithText("Focus").performClick()
         compose.onNodeWithText("Usage access").assertIsDisplayed()
+    }
+
+    /** The stored log reaches the UI through Room, so wait for the toggle instead of asserting at once. */
+    private fun waitForToggle(expected: Boolean) {
+        val wanted = if (expected) ToggleableState.On else ToggleableState.Off
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodes(isToggleable()).fetchSemanticsNodes().singleOrNull()
+                ?.config?.getOrNull(SemanticsProperties.ToggleableState) == wanted
+        }
     }
 }
