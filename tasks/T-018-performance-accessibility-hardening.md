@@ -3,7 +3,7 @@ id: T-018
 title: Performance, accessibility, hardening
 status: todo
 tier: strong
-deps: [T-008]
+deps: [T-008, T-002a]
 locks: [gradle]
 build: yes
 ---

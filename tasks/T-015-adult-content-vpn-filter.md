@@ -3,7 +3,7 @@ id: T-015
 title: Adult content VPN filter
 status: todo
 tier: strong
-deps: [T-008]
+deps: [T-008, T-002a]
 locks: [manifest, gradle]
 build: yes
 ---

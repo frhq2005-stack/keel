@@ -3,7 +3,7 @@ id: T-008
 title: Earn your apps: end to end (MVP)
 status: todo
 tier: any
-deps: [T-005, T-006, T-007]
+deps: [T-005, T-006, T-007, T-002a]
 locks: [manifest, db-schema]
 build: yes
 ---

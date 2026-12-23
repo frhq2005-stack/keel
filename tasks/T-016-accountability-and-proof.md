@@ -3,7 +3,7 @@ id: T-016
 title: Accountability and proof
 status: todo
 tier: any
-deps: [T-014]
+deps: [T-014, T-002a]
 locks: [db-schema, manifest]
 build: yes
 ---

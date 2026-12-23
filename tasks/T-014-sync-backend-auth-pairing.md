@@ -3,7 +3,7 @@ id: T-014
 title: Sync backend, auth, pairing
 status: todo
 tier: strong
-deps: [T-013]
+deps: [T-013, T-002a]
 locks: [gradle, db-schema, manifest]
 build: yes
 ---

@@ -3,7 +3,7 @@ id: T-010
 title: Strictness S1 to S4
 status: todo
 tier: strong
-deps: [T-008]
+deps: [T-008, T-002a]
 locks: [manifest, db-schema]
 build: yes
 ---
