@@ -1,7 +1,7 @@
 ---
 id: T-011
 title: Destructive habits and consequences
-status: todo
+status: done
 tier: any
 deps: [T-008, T-002a]
 locks: [db-schema]
