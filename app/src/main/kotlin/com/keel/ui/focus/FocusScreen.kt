@@ -135,6 +135,7 @@ fun FocusScreen(
         if (!state.running && (!usageAccess || !overlay)) {
             item { Hint("Grant usage access and display permission first.") }
         }
+        item { ReminderCard() }
         item {
             Text("Block groups", style = MaterialTheme.typography.titleLarge)
         }

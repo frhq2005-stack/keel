@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Keel</string>
+
+    <string name="reminder_channel">Habit reminders</string>
+    <string name="reminder_done">Done</string>
+    <string name="reminder_snooze">Snooze</string>
+    <plurals name="reminder_left">
+        <item quantity="one">%1$d habit left today</item>
+        <item quantity="other">%1$d habits left today</item>
+    </plurals>
+
+    <string name="widget_description">Today\'s habits, tick them from the home screen</string>
 </resources>
