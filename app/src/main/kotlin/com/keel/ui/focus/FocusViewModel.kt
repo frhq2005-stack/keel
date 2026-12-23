@@ -10,6 +10,7 @@ import com.keel.data.EventMetaFactory
 import com.keel.data.EventRepository
 import com.keel.domain.BlockGroup
 import com.keel.domain.BlockGroupId
+import com.keel.domain.ConsequencePlan
 import com.keel.domain.HabitEvent
 import com.keel.enforce.WatchStatus
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,12 +37,15 @@ class FocusViewModel(
             running = running,
             covered = covered,
             problem = problem,
+            consequencePlan = state.consequencePlan,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FocusUiState())
 
     fun saveGroup(group: BlockGroup) = append(HabitEvent.BlockGroupSaved(group))
 
     fun removeGroup(id: BlockGroupId) = append(HabitEvent.BlockGroupRemoved(id))
+
+    fun saveConsequencePlan(plan: ConsequencePlan) = append(HabitEvent.ConsequencePlanSaved(plan))
 
     private fun append(event: HabitEvent) {
         viewModelScope.launch { events.append(event, meta.next()) }

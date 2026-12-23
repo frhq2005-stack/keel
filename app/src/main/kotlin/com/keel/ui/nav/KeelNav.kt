@@ -108,6 +108,7 @@ private fun TodayRoute(container: AppContainer) {
         onToggle = viewModel::toggle,
         onAddHabit = viewModel::addHabit,
         onUndo = viewModel::undo,
+        onLogSlip = viewModel::logSlip,
     )
 }
 
@@ -119,5 +120,6 @@ private fun FocusRoute(container: AppContainer) {
         state = state,
         onSaveGroup = viewModel::saveGroup,
         onRemoveGroup = viewModel::removeGroup,
+        onSavePlan = viewModel::saveConsequencePlan,
     )
 }

@@ -35,6 +35,7 @@ import com.keel.design.theme.KeelShapes
 import com.keel.design.theme.KeelSpace
 import com.keel.domain.BlockGroup
 import com.keel.domain.BlockGroupId
+import com.keel.domain.ConsequencePlan
 import com.keel.enforce.Enforcement
 
 /** Permission setup, watcher switch and block groups. Renders [FocusUiState] only. */
@@ -43,6 +44,7 @@ fun FocusScreen(
     state: FocusUiState,
     onSaveGroup: (BlockGroup) -> Unit,
     onRemoveGroup: (BlockGroupId) -> Unit,
+    onSavePlan: (ConsequencePlan) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -136,6 +138,7 @@ fun FocusScreen(
             item { Hint("Grant usage access and display permission first.") }
         }
         item { ReminderCard() }
+        item { ConsequenceCard(plan = state.consequencePlan, onSave = onSavePlan) }
         item {
             Text("Block groups", style = MaterialTheme.typography.titleLarge)
         }

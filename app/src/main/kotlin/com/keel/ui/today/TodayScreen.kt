@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +48,8 @@ import com.keel.design.theme.KeelSpace
 import com.keel.design.theme.KeelTheme
 import com.keel.design.theme.TabularNumbers
 import com.keel.domain.HabitId
+import com.keel.domain.SlipMood
+import com.keel.domain.SlipTrigger
 import kotlinx.coroutines.launch
 
 @Composable
@@ -55,9 +58,11 @@ fun TodayScreen(
     onToggle: (HabitId) -> Unit,
     onAddHabit: (String) -> Unit,
     onUndo: () -> Unit,
+    onLogSlip: (HabitId, SlipTrigger, SlipMood?) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    var showSlip by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -115,6 +120,9 @@ fun TodayScreen(
                         },
                     )
                 }
+                item {
+                    TextButton(onClick = { showSlip = true }) { Text("Log a slip") }
+                }
             }
         }
 
@@ -142,6 +150,15 @@ fun TodayScreen(
                 onAddHabit(name)
                 showAdd = false
             },
+        )
+    }
+
+    if (showSlip) {
+        SlipSheet(
+            habits = state.items,
+            pattern = state.weekPattern,
+            onDismiss = { showSlip = false },
+            onSave = onLogSlip,
         )
     }
 }

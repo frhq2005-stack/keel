@@ -2,8 +2,12 @@ package com.keel.ui.today
 
 import com.keel.domain.Habit
 import com.keel.domain.HabitState
+import com.keel.domain.SlipRecord
+import com.keel.domain.WeeklyPattern
 import com.keel.domain.currentStreak
 import com.keel.domain.isDue
+import com.keel.domain.weekOf
+import com.keel.domain.weeklyPattern
 import java.time.LocalDate
 
 /** One habit as Today shows it. */
@@ -14,7 +18,11 @@ data class TodayItem(
     val streak: Int,
 )
 
-data class TodayUiState(val items: List<TodayItem> = emptyList()) {
+data class TodayUiState(
+    val items: List<TodayItem> = emptyList(),
+    val weekPattern: WeeklyPattern = WeeklyPattern(0, emptyMap(), emptyMap()),
+    val slipJournal: List<SlipRecord> = emptyList(),
+) {
     val dueCount: Int get() = items.count { it.due }
     val doneDueCount: Int get() = items.count { it.due && it.done }
     val toUnlock: Int get() = (dueCount - doneDueCount).coerceAtLeast(0)
@@ -40,5 +48,9 @@ fun todayUiState(state: HabitState, today: LocalDate): TodayUiState {
                 .thenBy { it.habit.createdAt }
                 .thenBy { it.habit.name },
         )
-    return TodayUiState(items)
+    return TodayUiState(
+        items = items,
+        weekPattern = weeklyPattern(state.slipJournal, weekOf(today).start),
+        slipJournal = state.slipJournal,
+    )
 }

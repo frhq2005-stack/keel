@@ -68,4 +68,14 @@ sealed interface HabitEvent {
     @Serializable
     @SerialName("block_group_removed")
     data class BlockGroupRemoved(val id: BlockGroupId) : HabitEvent
+
+    /** A richer slip entry for the journal (keeps the plain [Slipped] for old logs). */
+    @Serializable
+    @SerialName("slip_logged")
+    data class SlipLogged(val record: SlipRecord) : HabitEvent
+
+    /** The user agreed to (or cleared) their consequence plan. */
+    @Serializable
+    @SerialName("consequence_plan_saved")
+    data class ConsequencePlanSaved(val plan: ConsequencePlan) : HabitEvent
 }

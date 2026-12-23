@@ -11,7 +11,11 @@ import com.keel.data.EventRepository
 import com.keel.domain.Habit
 import com.keel.domain.HabitEvent
 import com.keel.domain.HabitId
+import com.keel.domain.SlipMood
+import com.keel.domain.SlipRecord
+import com.keel.domain.SlipTrigger
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +55,22 @@ class TodayViewModel(
         val done = uiState.value.items.firstOrNull { it.habit.id == id }?.done == true
         val date = today()
         append(if (done) HabitEvent.Unticked(id, date) else HabitEvent.Ticked(id, date))
+    }
+
+    /** Journal a slip with an optional mood; it also counts as a slip for streaks. */
+    fun logSlip(habitId: HabitId, trigger: SlipTrigger, mood: SlipMood?) {
+        val now = LocalDateTime.now()
+        append(
+            HabitEvent.SlipLogged(
+                SlipRecord(
+                    habitId = habitId,
+                    date = now.toLocalDate(),
+                    minuteOfDay = now.hour * 60 + now.minute,
+                    trigger = trigger,
+                    mood = mood,
+                ),
+            ),
+        )
     }
 
     /** Reverses the last tick or untick. A newly added habit has no delete event yet. */
