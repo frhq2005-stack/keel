@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="keel_bg">#000000</color>
-    <color name="keel_tile">#221B18</color>
-    <color name="keel_well">#171210</color>
-    <color name="keel_ink">#F3EDE9</color>
-    <color name="keel_muted">#ADA19A</color>
-    <color name="keel_accent">#FF7A42</color>
-</resources>

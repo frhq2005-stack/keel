@@ -11,9 +11,10 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.background
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
-import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.keel.KeelApp
 import com.keel.data.DatabaseProvider
 import com.keel.data.EventRepository
+import com.keel.design.theme.KeelColors
 import com.keel.domain.HabitEvent
 import com.keel.domain.HabitId
 import java.time.LocalDate
@@ -51,7 +53,7 @@ class KeelWidget : GlanceAppWidget() {
             modifier = GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
-                .background(ColorProvider(com.keel.design.R.color.keel_bg))
+                .background(day = KeelColors.LightBg, night = KeelColors.DarkBg)
                 .padding(12.dp),
             verticalAlignment = Alignment.Vertical.Top,
             horizontalAlignment = Alignment.Horizontal.Start,
@@ -86,9 +88,9 @@ class KeelWidget : GlanceAppWidget() {
         }
     }
 
-    private fun ink() = ColorProvider(com.keel.design.R.color.keel_ink)
+    private fun ink() = ColorProvider(day = KeelColors.LightInk, night = KeelColors.DarkInk)
 
-    private fun muted() = ColorProvider(com.keel.design.R.color.keel_muted)
+    private fun muted() = ColorProvider(day = KeelColors.LightMuted, night = KeelColors.DarkMuted)
 }
 
 val HabitKey = ActionParameters.Key<String>("habit_id")
