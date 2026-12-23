@@ -33,6 +33,9 @@ object KeelSize {
     val toggleHeight = 32.dp
     val toggleThumb = 24.dp
     val readoutHeight = 48.dp
+    val readoutMini = 28.dp
+    val chartCell = 13.dp
+    val chartGap = 3.dp
 }
 
 val KeelShapes = Shapes(

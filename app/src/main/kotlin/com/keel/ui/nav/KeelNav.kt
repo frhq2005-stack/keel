@@ -26,6 +26,8 @@ import com.keel.AppContainer
 import com.keel.ui.focus.FocusScreen
 import com.keel.ui.focus.FocusViewModel
 import com.keel.ui.placeholder.PlaceholderScreen
+import com.keel.ui.progress.ProgressScreen
+import com.keel.ui.progress.ProgressViewModel
 import com.keel.ui.today.TodayScreen
 import com.keel.ui.today.TodayViewModel
 
@@ -82,12 +84,7 @@ fun KeelNav(container: AppContainer, modifier: Modifier = Modifier) {
             entryProvider = entryProvider {
                 entry<TodayKey> { TodayRoute(container) }
                 entry<FocusKey> { FocusRoute(container) }
-                entry<ProgressKey> {
-                    PlaceholderScreen(
-                        title = "Progress",
-                        message = "Heatmap, streaks and the weekly review will live here.",
-                    )
-                }
+                entry<ProgressKey> { ProgressRoute(container) }
                 entry<YouKey> {
                     PlaceholderScreen(
                         title = "You",
@@ -122,4 +119,11 @@ private fun FocusRoute(container: AppContainer) {
         onRemoveGroup = viewModel::removeGroup,
         onSavePlan = viewModel::saveConsequencePlan,
     )
+}
+
+@Composable
+private fun ProgressRoute(container: AppContainer) {
+    val viewModel: ProgressViewModel = viewModel(factory = ProgressViewModel.factory(container))
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ProgressScreen(state = state, onSelectHabit = viewModel::selectHabit)
 }

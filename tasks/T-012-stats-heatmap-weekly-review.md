@@ -24,5 +24,10 @@ only if that proves hard.
 Fast with 3 years of fake data.
 
 ## Plan
+1. Pure ProgressData: 26-week chart days (due/done/level), month labels, day/month/year totals, stats and weekly review.
+2. ProgressViewModel: event log + selected habit -> ProgressUiState.
+3. ConsistencyChart on one Canvas: 5 levels, today ring, nothing-due dot, tap/drag readout, TalkBack summary with previous/next day.
+4. ProgressScreen: habit chips, chart tile, range switch, stat tiles, weekly review; replace the Progress placeholder.
+5. Tests including 3 years of fake data; record light/dark/200% screenshots, inspect, run verify.
 
 ## Result
