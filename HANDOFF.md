@@ -10,26 +10,29 @@ The repo is the memory: if it is not here and pushed, it did not happen.
    (through the normal task flow, or directly for this file alone).
 
 ## Current state
-- Date: 2026-12-23. Branch `main`. Last commit: T-008 (earn your apps, MVP).
+- Date: 2026-12-23. Branch `main`. Last commit: T-002a (Instrument design system).
 - Done: T-000 (machine check), T-001 (skeleton + first APK), T-002 (design system),
-  T-002b (Roborazzi screenshots), T-003 (habit domain), T-004 (Room event store),
-  T-004b (event codec + repository Flow), T-005 (Navigation 3 shell, Today screen,
-  add habit, tick + undo, persisted through Room), T-006 (`:enforce` spike: usage
-  access + overlay permission flow, foreground watcher service, block overlay for
-  one hard-coded package, ADR 0003), T-007 (pure block rules and `decide()`),
+  T-002b (Roborazzi screenshots), T-002a (Instrument restyle: new palette, block readout,
+  tactile Key/Dial/Segmented/Slide/Toggle, restyled components), T-003 (habit domain),
+  T-004 (Room event store), T-004b (event codec + repository Flow), T-005 (Navigation 3
+  shell, Today screen, add habit, tick + undo, persisted through Room), T-006 (`:enforce`
+  spike: usage access + overlay permission flow, foreground watcher service, block
+  overlay for one hard-coded package, ADR 0003), T-007 (pure block rules and `decide()`),
   T-008 (block groups stored in the log, app picker + group editor, real overlay
   with habits left, permission health, boot restore).
 - Modules: `:app`, `:core:design`, `:core:domain`, `:core:data`, `:enforce`. All tests
   and `./scripts/verify.sh` pass as of the last commit.
 - The app opens on a four-tab Navigation 3 shell. Today is real; Focus manages
-  permissions, the watcher and block groups; Progress and You are placeholders.
+  permissions, the watcher and block groups; Progress and You are placeholders. The
+  design system is Instrument now; screens keep their old layouts until their restyle.
 
 ## Next
-- T-009: reminders and home widget. T-010 (strictness) is the next strong task.
+- T-009: reminders and home widget. T-012 (stats + consistency chart) is the other ready
+  UI task. T-010 (strictness) follows T-008.
 - The human must still test on a real phone: ADR 0003 numbers (delay, battery,
-  survival) and the T-008 reboot restore.
-- Read `docs/DESIGN.md` and `docs/PRODUCT.md` before UI work. Use `:core:design`
-  components and tokens; no raw colors, dp or sp in feature code.
+  survival), the T-008 reboot restore, and the T-002a haptics.
+- Read `docs/DESIGN.md` and `docs/design/reference.html` before UI work. Use
+  `:core:design` components and tokens; no raw colors, dp or sp in feature code.
 
 ## Environment facts (this phone)
 - Repo: `/root/projects/habit-kit`, origin `https://github.com/frhq2005-stack/keel` (public).
@@ -55,8 +58,8 @@ The repo is the memory: if it is not here and pushed, it did not happen.
 - `EventMetaFactory` uses a local timestamp + counter as HLC until sync (T-013) lands.
 - ADR 0003 (watcher delay, battery, service survival) is **not yet measured**: the human
   must test on a real phone and fill it in.
-- The watcher has no boot receiver and its status is in-process only; after a reboot or
-  process death nothing pretends to watch (the notification is the honest signal).
+- The watcher's status is in-process only; after process death the ongoing
+  notification is the honest signal. Reboot restore is code only until a human tests it.
 - `decide()` is wired into the watcher now, but earned time bank spending, editing a
   group and website targets have no UI yet. The real launcher, keyboard and dialer
   essentials are resolved on the device but not yet tested there.
