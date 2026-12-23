@@ -35,6 +35,7 @@ import com.keel.domain.BlockGroup
 import com.keel.domain.BlockGroupId
 import com.keel.domain.ConsequencePlan
 import com.keel.enforce.Enforcement
+import com.keel.enforce.watchSummary
 import com.keel.ui.permissions.PermissionCard
 import com.keel.ui.permissions.hasNotifications
 import com.keel.ui.permissions.openSettings
@@ -183,15 +184,16 @@ fun FocusScreen(
 
 @Composable
 private fun WatchCard(state: FocusUiState) {
-    val problem = state.problem
+    val snapshot = state.watch
+    val problem = snapshot.problem != null || snapshot.error != null
     val container = when {
-        problem != null -> MaterialTheme.colorScheme.errorContainer
-        state.running -> MaterialTheme.colorScheme.primaryContainer
+        problem -> MaterialTheme.colorScheme.errorContainer
+        snapshot.running -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val onContainer = when {
-        problem != null -> MaterialTheme.colorScheme.onErrorContainer
-        state.running -> MaterialTheme.colorScheme.onPrimaryContainer
+        problem -> MaterialTheme.colorScheme.onErrorContainer
+        snapshot.running -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
@@ -205,22 +207,25 @@ private fun WatchCard(state: FocusUiState) {
         ) {
             Text(
                 text = when {
-                    problem != null -> "Blocking is off"
-                    state.running -> "Watching"
+                    problem -> "Blocking is off"
+                    snapshot.running -> "Watching"
                     else -> "Not running"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = onContainer,
             )
             Text(
-                text = problem ?: when {
-                    state.covered != null -> "Covering ${state.covered}."
-                    state.running -> "No app covered right now."
-                    else -> "Start watching to hold your chosen apps."
-                },
+                text = watchSummary(snapshot, System.currentTimeMillis()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = onContainer,
             )
+            if (snapshot.coveredPackage != null) {
+                Text(
+                    text = "Covering ${snapshot.coveredPackage}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = onContainer,
+                )
+            }
         }
     }
 }

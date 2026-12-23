@@ -27,17 +27,13 @@ class FocusViewModel(
 
     val uiState: StateFlow<FocusUiState> = combine(
         events.state,
-        WatchStatus.running,
-        WatchStatus.coveredPackage,
-        WatchStatus.problem,
-    ) { state, running, covered, problem ->
+        WatchStatus.snapshot,
+    ) { state, watch ->
         FocusUiState(
             groups = state.blockGroups.values.sortedBy { it.name.lowercase() },
             habits = state.habits.values.sortedBy { it.name.lowercase() },
-            running = running,
-            covered = covered,
-            problem = problem,
             consequencePlan = state.consequencePlan,
+            watch = watch,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FocusUiState())
 

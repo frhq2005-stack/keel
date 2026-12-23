@@ -24,5 +24,10 @@ failure (verdict says Allow and why) and overlay failure (verdict Block but no c
 apart on a real phone; a thrown overlay error no longer stops the loop.
 
 ## Plan
+1. WatchStatus: last foreground package, last verdict, last poll time, poll count, last error.
+2. Service: exception-proof poll loop and overlay add/remove, Logcat tag KeelWatch, 10 min start look-back, publish each poll.
+3. Focus watcher card: show the diagnostics in plain words so detection, decision and overlay failures are distinguishable.
+4. Pure diagnostic summary with a unit test; keep the service start/stop test green.
+5. Re-record the Focus screenshot, run verify, hand the APK to the human with what to report.
 
 ## Result

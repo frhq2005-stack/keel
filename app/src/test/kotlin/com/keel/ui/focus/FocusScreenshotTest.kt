@@ -13,6 +13,7 @@ import com.keel.domain.BlockTarget
 import com.keel.domain.Habit
 import com.keel.domain.HabitId
 import com.keel.domain.UnlockRule
+import com.keel.enforce.WatchSnapshot
 import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +41,7 @@ class FocusScreenshotTest {
             ),
         ),
         habits = listOf(read),
-        running = true,
+        watch = WatchSnapshot(running = true),
     )
 
     @Test

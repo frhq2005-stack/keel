@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import com.keel.data.DatabaseProvider
 import com.keel.data.EventRepository
 import com.keel.domain.BlockTarget
@@ -22,6 +23,7 @@ import com.keel.domain.HabitState
 import com.keel.domain.Verdict
 import com.keel.domain.decide
 import java.time.LocalDateTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,13 +34,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Watches the foreground app, reads the same event log as the UI, and covers
  * apps that [decide] blocks. Polling stops while the screen is off.
  *
- * The poll period bounds the detection delay. Nothing here is measured on a
- * real phone yet; ADR 0003 holds what is known and what must be measured.
+ * One bad poll never kills the loop: the error goes to [WatchStatus] and the
+ * next poll tries again. The poll period bounds the detection delay.
  */
 class BlockWatchService : Service() {
 
@@ -78,7 +81,7 @@ class BlockWatchService : Service() {
         scope.launch {
             screenOn.collectLatest { on ->
                 if (!on) {
-                    hideOverlay()
+                    withContext(Dispatchers.Main) { hideOverlay() }
                     return@collectLatest
                 }
                 queryFrom = System.currentTimeMillis() - INITIAL_LOOKBACK_MILLIS
@@ -105,6 +108,7 @@ class BlockWatchService : Service() {
         hideOverlay()
         WatchStatus.setRunning(false)
         WatchStatus.setProblem(null)
+        WatchStatus.setError(null)
         super.onDestroy()
     }
 
@@ -118,17 +122,30 @@ class BlockWatchService : Service() {
                 else -> null
             }
             WatchStatus.setProblem(problem)
-            if (problem == null) pollOnce()
+            if (problem == null) {
+                try {
+                    pollOnce()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    Log.e(TAG, "poll failed", t)
+                    WatchStatus.setError(t.message ?: t::class.simpleName)
+                }
+            }
             delay(POLL_INTERVAL_MILLIS)
         }
     }
 
-    private fun pollOnce() {
+    private suspend fun pollOnce() {
         val now = System.currentTimeMillis()
         val changes = reader.resumedBetween(queryFrom - OVERLAP_MILLIS, now)
         queryFrom = now
         latestForeground(changes)?.let { lastForeground = it.packageName }
-        val foreground = lastForeground ?: return
+        val foreground = lastForeground
+        if (foreground == null) {
+            WatchStatus.recordPoll(null, "no app seen yet", System.currentTimeMillis())
+            return
+        }
 
         val clock = LocalDateTime.now()
         val today = clock.toLocalDate()
@@ -145,26 +162,44 @@ class BlockWatchService : Service() {
                 essentials = essentials,
             ),
         )
-        when (verdict) {
-            is Verdict.Block -> showCover(blockMessage(verdict, logState))
-            is Verdict.Allow -> hideOverlay()
+        val verdictText = when (verdict) {
+            is Verdict.Allow -> "allow (${verdict.reason.name.lowercase()})"
+            is Verdict.Block -> "block ${verdict.groupId} (${verdict.habitsLeft} left)"
+        }
+        WatchStatus.recordPoll(foreground, verdictText, System.currentTimeMillis())
+        Log.d(TAG, "foreground=$foreground verdict=$verdictText")
+
+        // WindowManager needs a Looper: overlays are only touched on the main thread.
+        withContext(Dispatchers.Main.immediate) {
+            when (verdict) {
+                is Verdict.Block -> showCover(blockMessage(verdict, logState))
+                is Verdict.Allow -> hideOverlay()
+            }
         }
     }
 
+    /** Main thread only. */
     private fun showCover(message: BlockMessage) {
         if (message == coveredMessage) return
         hideOverlay()
-        overlay.show(message, ::goHome)
-        coveredMessage = message
-        WatchStatus.setCovered(lastForeground)
+        try {
+            overlay.show(message, ::goHome)
+            coveredMessage = message
+            WatchStatus.setCovered(lastForeground)
+        } catch (t: Throwable) {
+            Log.e(TAG, "overlay failed", t)
+            WatchStatus.setError("Overlay: ${t.message ?: t::class.simpleName}")
+        }
     }
 
+    /** Main thread only. */
     private fun hideOverlay() {
         overlay.hide()
         coveredMessage = null
         WatchStatus.setCovered(null)
     }
 
+    /** Main thread only (the overlay button calls it). */
     private fun goHome() {
         hideOverlay()
         val home = Intent(Intent.ACTION_MAIN)
@@ -235,6 +270,7 @@ class BlockWatchService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.keel.enforce.STOP"
+        private const val TAG = "KeelWatch"
         private const val CHANNEL_ID = "watch"
         private const val NOTIFICATION_ID = 1
 
@@ -245,6 +281,6 @@ class BlockWatchService : Service() {
         private const val OVERLAP_MILLIS = 2_000L
 
         /** On start, look back far enough to find the app already in front. */
-        private const val INITIAL_LOOKBACK_MILLIS = 60_000L
+        private const val INITIAL_LOOKBACK_MILLIS = 10 * 60_000L
     }
 }

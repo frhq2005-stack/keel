@@ -16,9 +16,9 @@ class BlockWatchServiceTest {
     fun serviceStartsAndStopsWithoutCrashing() {
         val controller = Robolectric.buildService(BlockWatchService::class.java).create()
 
-        assertTrue(WatchStatus.running.value)
+        assertTrue(WatchStatus.snapshot.value.running)
 
         controller.destroy()
-        assertFalse(WatchStatus.running.value)
+        assertFalse(WatchStatus.snapshot.value.running)
     }
 }
