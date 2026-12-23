@@ -1,7 +1,7 @@
 ---
 id: T-012
 title: Stats, heatmap, weekly review
-status: todo
+status: done
 tier: any
 deps: [T-005, T-002a]
 locks: []
