@@ -10,7 +10,7 @@ The repo is the memory: if it is not here and pushed, it did not happen.
    (through the normal task flow, or directly for this file alone).
 
 ## Current state
-- Date: 2026-12-23. Branch `main`. Last commit: T-009 (reminders and home widget).
+- Date: 2026-12-23. Branch `main`. Last commit: T-011 (destructive habits and consequences).
 - Done: T-000 (machine check), T-001 (skeleton + first APK), T-002 (design system),
   T-002b (Roborazzi screenshots), T-002a (Instrument restyle: new palette, block readout,
   tactile Key/Dial/Segmented/Slide/Toggle, restyled components), T-003 (habit domain),
@@ -20,7 +20,8 @@ The repo is the memory: if it is not here and pushed, it did not happen.
   overlay for one hard-coded package, ADR 0003), T-007 (pure block rules and `decide()`),
   T-008 (block groups stored in the log, app picker + group editor, real overlay
   with habits left, permission health, boot restore), T-009 (daily reminder with
-  Done/Snooze and a Glance today widget).
+  Done/Snooze and a Glance today widget), T-011 (bounded consequences, slip journal
+  and weekly pattern).
 - Modules: `:app`, `:core:design`, `:core:domain`, `:core:data`, `:enforce`. All tests
   and `./scripts/verify.sh` pass as of the last commit.
 - The app opens on a four-tab Navigation 3 shell. Today is real; Focus manages
@@ -29,7 +30,7 @@ The repo is the memory: if it is not here and pushed, it did not happen.
 
 ## Next
 - T-012: stats, heatmap (consistency chart) and weekly review. T-010 (strictness) is the
-  next strong task.
+  next strong task, and it should apply the stored consequence plan at runtime.
 - The human must still test on a real phone: ADR 0003 numbers (delay, battery,
   survival), the T-008 reboot restore, the T-009 reminder/widget and the T-002a haptics.
 - Read `docs/DESIGN.md` and `docs/design/reference.html` before UI work. Use
