@@ -1,7 +1,7 @@
 ---
 id: T-017
 title: Themes, onboarding, extras
-status: todo
+status: done
 tier: any
 deps: [T-008, T-002a]
 locks: [manifest]
