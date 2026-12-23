@@ -64,6 +64,27 @@ class FoldTest {
     }
 
     @Test
+    fun `block groups are saved, replaced and removed`() {
+        val group = BlockGroup(
+            id = BlockGroupId("social"),
+            name = "Social",
+            targets = setOf(BlockTarget.App("com.instagram.android")),
+            unlock = UnlockRule.One(id),
+        )
+        val edited = group.copy(name = "Social evening")
+        val state = fold(
+            listOf(
+                HabitEvent.BlockGroupSaved(group),
+                HabitEvent.BlockGroupSaved(edited),
+            ),
+        )
+        assertEquals(mapOf(group.id to edited), state.blockGroups)
+
+        val removed = fold(state, HabitEvent.BlockGroupRemoved(group.id))
+        assertEquals(emptyMap<BlockGroupId, BlockGroup>(), removed.blockGroups)
+    }
+
+    @Test
     fun `fold of a list equals folding one by one`() {
         val events = listOf(
             HabitEvent.Created(habit),

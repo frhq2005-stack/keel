@@ -16,6 +16,11 @@ object WatchStatus {
     private val _coveredPackage = MutableStateFlow<String?>(null)
     val coveredPackage: StateFlow<String?> = _coveredPackage.asStateFlow()
 
+    private val _problem = MutableStateFlow<String?>(null)
+
+    /** A permission or service problem the user must see; null when healthy. */
+    val problem: StateFlow<String?> = _problem.asStateFlow()
+
     fun setRunning(value: Boolean) {
         _running.value = value
         if (!value) _coveredPackage.value = null
@@ -23,5 +28,9 @@ object WatchStatus {
 
     fun setCovered(packageName: String?) {
         _coveredPackage.value = packageName
+    }
+
+    fun setProblem(problem: String?) {
+        _problem.value = problem
     }
 }

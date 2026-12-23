@@ -10,6 +10,7 @@ data class HabitState(
     val slips: Map<HabitId, List<LocalDate>> = emptyMap(),
     val freezes: Map<HabitId, Set<LocalDate>> = emptyMap(),
     val vacations: List<ClosedRange<LocalDate>> = emptyList(),
+    val blockGroups: Map<BlockGroupId, BlockGroup> = emptyMap(),
 ) {
     fun habit(id: HabitId): Habit? = habits[id]
 
@@ -46,6 +47,8 @@ fun fold(state: HabitState, event: HabitEvent): HabitState = when (event) {
         freezes = state.freezes.add(event.habitId, event.date),
     )
     is HabitEvent.Vacation -> state.copy(vacations = state.vacations + event.days)
+    is HabitEvent.BlockGroupSaved -> state.copy(blockGroups = state.blockGroups + (event.group.id to event.group))
+    is HabitEvent.BlockGroupRemoved -> state.copy(blockGroups = state.blockGroups - event.id)
 }
 
 fun fold(events: List<HabitEvent>): HabitState = events.fold(HabitState()) { state, event -> fold(state, event) }

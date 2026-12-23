@@ -58,4 +58,14 @@ sealed interface HabitEvent {
         @Serializable(with = LocalDateRangeSerializer::class)
         val days: ClosedRange<LocalDate>,
     ) : HabitEvent
+
+    /** A block group was created or edited. Saving the same id replaces the old rule. */
+    @Serializable
+    @SerialName("block_group_saved")
+    data class BlockGroupSaved(val group: BlockGroup) : HabitEvent
+
+    /** A block group was removed. */
+    @Serializable
+    @SerialName("block_group_removed")
+    data class BlockGroupRemoved(val id: BlockGroupId) : HabitEvent
 }

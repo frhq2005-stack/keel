@@ -7,6 +7,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.keel.design.theme.KeelTheme
+import com.keel.domain.BlockGroup
+import com.keel.domain.BlockGroupId
+import com.keel.domain.BlockTarget
+import com.keel.domain.Habit
+import com.keel.domain.HabitId
+import com.keel.domain.UnlockRule
+import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +28,20 @@ class FocusScreenshotTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    private val read = Habit(HabitId("read"), "Read 10 pages", LocalDate.of(2026, 12, 1))
+    private val state = FocusUiState(
+        groups = listOf(
+            BlockGroup(
+                id = BlockGroupId("social"),
+                name = "Social",
+                targets = setOf(BlockTarget.App("com.instagram.android")),
+                unlock = UnlockRule.One(read.id),
+            ),
+        ),
+        habits = listOf(read),
+        running = true,
+    )
 
     @Test
     fun light() = capture("focus-light", dark = false, fontScale = 1f)
@@ -38,7 +59,7 @@ class FocusScreenshotTest {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = density.density, fontScale = fontScale),
                 ) {
-                    FocusScreen()
+                    FocusScreen(state = state, onSaveGroup = {}, onRemoveGroup = {})
                 }
             }
         }

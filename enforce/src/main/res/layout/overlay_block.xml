@@ -28,6 +28,15 @@
             android:text="@string/overlay_body"
             android:textAppearance="?android:attr/textAppearanceMedium" />
 
+        <TextView
+            android:id="@+id/overlay_habits"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:textAppearance="?android:attr/textAppearanceMedium"
+            android:textStyle="bold" />
+
         <Button
             android:id="@+id/overlay_home"
             android:layout_width="wrap_content"

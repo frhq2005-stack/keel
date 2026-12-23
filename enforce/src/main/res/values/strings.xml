@@ -3,6 +3,11 @@
     <string name="overlay_title">Keel is holding this app</string>
     <string name="overlay_body">Finish one habit to earn it back.</string>
     <string name="overlay_home">Go home</string>
+    <plurals name="overlay_habits_left">
+        <item quantity="one">%1$d habit left</item>
+        <item quantity="other">%1$d habits left</item>
+    </plurals>
+    <string name="overlay_more">+%1$d more</string>
 
     <string name="watch_channel_name">Watching the foreground app</string>
     <string name="watch_title">Keel is watching</string>

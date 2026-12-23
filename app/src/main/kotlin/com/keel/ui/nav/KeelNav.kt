@@ -24,6 +24,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.keel.AppContainer
 import com.keel.ui.focus.FocusScreen
+import com.keel.ui.focus.FocusViewModel
 import com.keel.ui.placeholder.PlaceholderScreen
 import com.keel.ui.today.TodayScreen
 import com.keel.ui.today.TodayViewModel
@@ -80,7 +81,7 @@ fun KeelNav(container: AppContainer, modifier: Modifier = Modifier) {
             },
             entryProvider = entryProvider {
                 entry<TodayKey> { TodayRoute(container) }
-                entry<FocusKey> { FocusScreen() }
+                entry<FocusKey> { FocusRoute(container) }
                 entry<ProgressKey> {
                     PlaceholderScreen(
                         title = "Progress",
@@ -107,5 +108,16 @@ private fun TodayRoute(container: AppContainer) {
         onToggle = viewModel::toggle,
         onAddHabit = viewModel::addHabit,
         onUndo = viewModel::undo,
+    )
+}
+
+@Composable
+private fun FocusRoute(container: AppContainer) {
+    val viewModel: FocusViewModel = viewModel(factory = FocusViewModel.factory(container))
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    FocusScreen(
+        state = state,
+        onSaveGroup = viewModel::saveGroup,
+        onRemoveGroup = viewModel::removeGroup,
     )
 }

@@ -11,10 +11,23 @@ import android.provider.Settings
 /** Permission checks, settings intents and service control. No UI here. */
 object Enforcement {
 
+    private const val PREFS = "keel_enforce"
+    private const val KEY_WATCHING = "watching"
+
+    /** True when the user left the watcher on, so boot can restore it. */
+    fun isWatchingEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_WATCHING, false)
+
+    private fun setWatchingEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_WATCHING, enabled)
+            .apply()
+    }
+
     /** True when the user granted "Usage access" in Settings. */
     fun hasUsageAccess(context: Context): Boolean {
         val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
-        return appOps.unsafeCheckOpNoThrow(
+        return appOps.checkOpNoThrow(
             AppOpsManager.OPSTR_GET_USAGE_STATS,
             Process.myUid(),
             context.packageName,
@@ -40,10 +53,12 @@ object Enforcement {
         )
 
     fun startWatching(context: Context) {
+        setWatchingEnabled(context, true)
         context.startForegroundService(Intent(context, BlockWatchService::class.java))
     }
 
     fun stopWatching(context: Context) {
+        setWatchingEnabled(context, false)
         context.stopService(Intent(context, BlockWatchService::class.java))
     }
 }

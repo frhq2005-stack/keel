@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,27 +24,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.keel.design.component.PrimaryButton
 import com.keel.design.theme.KeelShapes
 import com.keel.design.theme.KeelSpace
-import com.keel.enforce.BlockedApps
+import com.keel.domain.BlockGroup
+import com.keel.domain.BlockGroupId
 import com.keel.enforce.Enforcement
-import com.keel.enforce.WatchStatus
 
-/** Permission setup and the spike watcher switch. One card per permission. */
+/** Permission setup, watcher switch and block groups. Renders [FocusUiState] only. */
 @Composable
-fun FocusScreen(modifier: Modifier = Modifier) {
+fun FocusScreen(
+    state: FocusUiState,
+    onSaveGroup: (BlockGroup) -> Unit,
+    onRemoveGroup: (BlockGroupId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     var usageAccess by remember { mutableStateOf(Enforcement.hasUsageAccess(context)) }
     var overlay by remember { mutableStateOf(Enforcement.canDrawOverlays(context)) }
     var notifications by remember { mutableStateOf(hasNotifications(context)) }
     var battery by remember { mutableStateOf(Enforcement.isIgnoringBatteryOptimizations(context)) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val apps = remember(context) { loadLaunchableApps(context) }
 
     LifecycleResumeEffect(Unit) {
         usageAccess = Enforcement.hasUsageAccess(context)
@@ -52,9 +60,6 @@ fun FocusScreen(modifier: Modifier = Modifier) {
         battery = Enforcement.isIgnoringBatteryOptimizations(context)
         onPauseOrDispose { }
     }
-
-    val running by WatchStatus.running.collectAsStateWithLifecycle()
-    val covered by WatchStatus.coveredPackage.collectAsStateWithLifecycle()
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -68,7 +73,7 @@ fun FocusScreen(modifier: Modifier = Modifier) {
         item { Text("Focus", style = MaterialTheme.typography.headlineLarge) }
         item {
             Text(
-                text = "Spike build: one hard-coded app (${BlockedApps.demo.joinToString()}) is covered while watching.",
+                text = "Choose apps to hold until your habits are done.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -113,39 +118,132 @@ fun FocusScreen(modifier: Modifier = Modifier) {
                 onClick = { open(context, Enforcement.batteryIntent(context)) },
             )
         }
+        item { WatchCard(state) }
         item {
             PrimaryButton(
-                text = if (running) "Stop watching" else "Start watching",
-                enabled = usageAccess,
+                text = if (state.running) "Stop watching" else "Start watching",
+                enabled = state.running || (usageAccess && overlay),
                 onClick = {
-                    if (running) Enforcement.stopWatching(context) else Enforcement.startWatching(context)
+                    if (state.running) {
+                        Enforcement.stopWatching(context)
+                    } else {
+                        Enforcement.startWatching(context)
+                    }
                 },
             )
         }
-        if (!usageAccess) {
+        if (!state.running && (!usageAccess || !overlay)) {
+            item { Hint("Grant usage access and display permission first.") }
+        }
+        item {
+            Text("Block groups", style = MaterialTheme.typography.titleLarge)
+        }
+        if (state.groups.isEmpty()) {
             item {
                 Text(
-                    text = "Grant usage access first.",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "No block groups yet. One group can hold several apps.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        } else {
+            items(state.groups, key = { it.id.value }) { group ->
+                GroupCard(group = group, onRemove = { onRemoveGroup(group.id) })
+            }
         }
         item {
-            Text(
-                text = when {
-                    !running -> "Not running."
-                    covered != null -> "Covering $covered."
-                    else -> "Watching. Open ${BlockedApps.demo.joinToString()} to see the block screen."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            PrimaryButton(text = "New block group", onClick = { editing = true })
         }
         item {
             Text(
                 text = "Status is in-process only: it resets when Android restarts the app.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    if (editing) {
+        BlockGroupEditor(
+            habits = state.habits,
+            installedApps = apps,
+            onDismiss = { editing = false },
+            onSave = { group ->
+                onSaveGroup(group)
+                editing = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun WatchCard(state: FocusUiState) {
+    val problem = state.problem
+    val container = when {
+        problem != null -> MaterialTheme.colorScheme.errorContainer
+        state.running -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val onContainer = when {
+        problem != null -> MaterialTheme.colorScheme.onErrorContainer
+        state.running -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KeelShapes.medium,
+        color = container,
+    ) {
+        Column(
+            modifier = Modifier.padding(KeelSpace.lg),
+            verticalArrangement = Arrangement.spacedBy(KeelSpace.xs),
+        ) {
+            Text(
+                text = when {
+                    problem != null -> "Blocking is off"
+                    state.running -> "Watching"
+                    else -> "Not running"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = onContainer,
+            )
+            Text(
+                text = problem ?: when {
+                    state.covered != null -> "Covering ${state.covered}."
+                    state.running -> "No app covered right now."
+                    else -> "Start watching to hold your chosen apps."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = onContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GroupCard(group: BlockGroup, onRemove: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KeelShapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier.padding(start = KeelSpace.lg, top = KeelSpace.md, end = KeelSpace.md),
+            verticalArrangement = Arrangement.spacedBy(KeelSpace.xs),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = group.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onRemove) { Text("Remove") }
+            }
+            Text(
+                text = "${group.targets.size} apps · ${group.unlock.summary()} · ${group.schedule.summary()}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = KeelSpace.md, end = KeelSpace.sm),
             )
         }
     }
@@ -194,6 +292,15 @@ private fun PermissionCard(
             }
         }
     }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 private fun hasNotifications(context: Context): Boolean =

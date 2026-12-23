@@ -10,8 +10,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
+import com.keel.data.DatabaseProvider
+import com.keel.data.EventRepository
+import com.keel.domain.BlockTarget
+import com.keel.domain.DayProgress
+import com.keel.domain.DecideContext
+import com.keel.domain.HabitState
+import com.keel.domain.Verdict
+import com.keel.domain.decide
+import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,12 +34,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Watches the foreground app and covers blocked ones with [BlockOverlay].
+ * Watches the foreground app, reads the same event log as the UI, and covers
+ * apps that [decide] blocks. Polling stops while the screen is off.
  *
- * Polling is deliberately stopped while the screen is off. The poll period is
- * the detection delay: the overlay appears at most one period after the app
- * comes to the front. Measured values live in ADR 0003; nothing here is
- * measured on a real phone yet.
+ * The poll period bounds the detection delay. Nothing here is measured on a
+ * real phone yet; ADR 0003 holds what is known and what must be measured.
  */
 class BlockWatchService : Service() {
 
@@ -37,8 +46,12 @@ class BlockWatchService : Service() {
     private val screenOn = MutableStateFlow(true)
     private lateinit var reader: ForegroundAppReader
     private lateinit var overlay: BlockOverlay
+    private lateinit var essentials: Set<String>
+
+    @Volatile
+    private var logState = HabitState()
     private var lastForeground: String? = null
-    private var covered: String? = null
+    private var coveredMessage: BlockMessage? = null
     private var queryFrom = 0L
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -54,10 +67,14 @@ class BlockWatchService : Service() {
         super.onCreate()
         reader = ForegroundAppReader(this)
         overlay = BlockOverlay(this)
+        essentials = DeviceEssentials.resolve(this)
         createChannel()
         startAsForeground()
         registerScreenReceiver()
         WatchStatus.setRunning(true)
+
+        val repository = EventRepository(DatabaseProvider.get(this).eventDao())
+        scope.launch { repository.state.collect { logState = it } }
         scope.launch {
             screenOn.collectLatest { on ->
                 if (!on) {
@@ -80,9 +97,14 @@ class BlockWatchService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        runCatching { unregisterReceiver(screenReceiver) }
+        try {
+            unregisterReceiver(screenReceiver)
+        } catch (_: IllegalArgumentException) {
+            // Already unregistered; nothing to do.
+        }
         hideOverlay()
         WatchStatus.setRunning(false)
+        WatchStatus.setProblem(null)
         super.onDestroy()
     }
 
@@ -90,29 +112,56 @@ class BlockWatchService : Service() {
 
     private suspend fun watchLoop() {
         while (currentCoroutineContext().isActive) {
-            if (Enforcement.hasUsageAccess(this)) {
-                val now = System.currentTimeMillis()
-                val changes = reader.resumedBetween(queryFrom - OVERLAP_MILLIS, now)
-                queryFrom = now
-                latestForeground(changes)?.let { lastForeground = it.packageName }
-
-                when (decideOverlay(lastForeground, BlockedApps.demo, overlayShown = covered != null)) {
-                    OverlayAction.SHOW -> if (Enforcement.canDrawOverlays(this)) {
-                        overlay.show(onGoHome = ::goHome)
-                        covered = lastForeground
-                        WatchStatus.setCovered(covered)
-                    }
-                    OverlayAction.HIDE -> hideOverlay()
-                    OverlayAction.NONE -> Unit
-                }
+            val problem = when {
+                !Enforcement.hasUsageAccess(this) -> "Usage access is off. Keel cannot see apps."
+                !Enforcement.canDrawOverlays(this) -> "Display over other apps is off. Keel cannot block."
+                else -> null
             }
+            WatchStatus.setProblem(problem)
+            if (problem == null) pollOnce()
             delay(POLL_INTERVAL_MILLIS)
         }
     }
 
+    private fun pollOnce() {
+        val now = System.currentTimeMillis()
+        val changes = reader.resumedBetween(queryFrom - OVERLAP_MILLIS, now)
+        queryFrom = now
+        latestForeground(changes)?.let { lastForeground = it.packageName }
+        val foreground = lastForeground ?: return
+
+        val clock = LocalDateTime.now()
+        val today = clock.toLocalDate()
+        val progress = DayProgress(
+            doneHabits = logState.habits.keys.filter { logState.isDone(it, today) }.toSet(),
+        )
+        val verdict = decide(
+            groups = logState.blockGroups.values.toList(),
+            target = BlockTarget.App(foreground),
+            context = DecideContext(
+                now = clock,
+                progress = progress,
+                selfPackage = packageName,
+                essentials = essentials,
+            ),
+        )
+        when (verdict) {
+            is Verdict.Block -> showCover(blockMessage(verdict, logState))
+            is Verdict.Allow -> hideOverlay()
+        }
+    }
+
+    private fun showCover(message: BlockMessage) {
+        if (message == coveredMessage) return
+        hideOverlay()
+        overlay.show(message, ::goHome)
+        coveredMessage = message
+        WatchStatus.setCovered(lastForeground)
+    }
+
     private fun hideOverlay() {
         overlay.hide()
-        covered = null
+        coveredMessage = null
         WatchStatus.setCovered(null)
     }
 
@@ -168,7 +217,13 @@ class BlockWatchService : Service() {
             .setContentTitle(getString(R.string.watch_title))
             .setContentText(getString(R.string.watch_text))
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(R.drawable.ic_watch, getString(R.string.watch_stop), stop).build())
+            .addAction(
+                Notification.Action.Builder(
+                    Icon.createWithResource(this, R.drawable.ic_watch),
+                    getString(R.string.watch_stop),
+                    stop,
+                ).build(),
+            )
             .setOngoing(true)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

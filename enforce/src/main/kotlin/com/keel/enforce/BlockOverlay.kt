@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.TextView
 
 /**
  * One full-screen overlay above the blocked app. Plain views on purpose:
@@ -17,10 +18,11 @@ class BlockOverlay(private val context: Context) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private var view: View? = null
 
-    fun show(onGoHome: () -> Unit) {
+    fun show(message: BlockMessage, onGoHome: () -> Unit) {
         if (view != null || windowManager == null) return
         val inflated = LayoutInflater.from(context).inflate(R.layout.overlay_block, null)
         inflated.findViewById<Button>(R.id.overlay_home).setOnClickListener { onGoHome() }
+        inflated.findViewById<TextView>(R.id.overlay_habits).text = leftoverText(message)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -36,6 +38,27 @@ class BlockOverlay(private val context: Context) {
     fun hide() {
         val current = view ?: return
         view = null
-        runCatching { windowManager?.removeView(current) }
+        try {
+            windowManager?.removeView(current)
+        } catch (_: Exception) {
+            // The window is already gone (service stopped); nothing to do.
+        }
+    }
+
+    private fun leftoverText(message: BlockMessage): String {
+        val left = context.resources.getQuantityString(
+            R.plurals.overlay_habits_left,
+            message.habitsLeft,
+            message.habitsLeft,
+        )
+        if (message.habitNames.isEmpty()) return left
+        val shown = message.habitNames.take(MAX_NAMES)
+        val more = message.habitNames.size - shown.size
+        val names = shown.joinToString()
+        return if (more > 0) "$left: $names, ${context.getString(R.string.overlay_more, more)}" else "$left: $names"
+    }
+
+    private companion object {
+        const val MAX_NAMES = 3
     }
 }
