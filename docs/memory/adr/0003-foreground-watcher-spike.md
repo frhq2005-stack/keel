@@ -31,8 +31,10 @@ Android version notes (from the official docs, not measured):
 - OEM battery managers (Xiaomi, Samsung, ...) may still kill the service; the battery
   exemption card is the mitigation to test.
 
-Result: **not yet measured.** No phone or emulator is reachable from the agent shell.
-A human must run the steps below and fill in delay, battery and survival.
+Result: **blocking confirmed on a phone** (Oppo F15, ColorOS, Android 11) after the
+overlay was moved to the main thread (T-019); before that it silently failed because
+WindowManager needs a Looper. Detection delay, battery and overnight survival are still
+**not measured**. A human must run the steps below and fill those in.
 
 Real phone test steps:
 1. Install the APK, open Keel > Focus, grant Usage access, Display over other apps,
