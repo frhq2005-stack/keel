@@ -2,8 +2,6 @@ package com.keel.ui.focus
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +35,9 @@ import com.keel.domain.BlockGroup
 import com.keel.domain.BlockGroupId
 import com.keel.domain.ConsequencePlan
 import com.keel.enforce.Enforcement
+import com.keel.ui.permissions.PermissionCard
+import com.keel.ui.permissions.hasNotifications
+import com.keel.ui.permissions.openSettings
 
 /** Permission setup, watcher switch and block groups. Renders [FocusUiState] only. */
 @Composable
@@ -86,7 +87,7 @@ fun FocusScreen(
                 why = "Sees which app is in front. It never reads screen content.",
                 granted = usageAccess,
                 action = "Open settings",
-                onClick = { open(context, Enforcement.usageAccessIntent()) },
+                onClick = { openSettings(context, Enforcement.usageAccessIntent()) },
             )
         }
         item {
@@ -95,7 +96,7 @@ fun FocusScreen(
                 why = "Draws the block screen above the app.",
                 granted = overlay,
                 action = "Allow",
-                onClick = { open(context, Enforcement.overlayIntent(context)) },
+                onClick = { openSettings(context, Enforcement.overlayIntent(context)) },
             )
         }
         item {
@@ -117,7 +118,7 @@ fun FocusScreen(
                 why = "Stops Android from killing the watcher in the background.",
                 granted = battery,
                 action = "Allow",
-                onClick = { open(context, Enforcement.batteryIntent(context)) },
+                onClick = { openSettings(context, Enforcement.batteryIntent(context)) },
             )
         }
         item { WatchCard(state) }
@@ -254,67 +255,10 @@ private fun GroupCard(group: BlockGroup, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun PermissionCard(
-    title: String,
-    why: String,
-    granted: Boolean,
-    action: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = KeelShapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            modifier = Modifier.padding(KeelSpace.lg),
-            verticalArrangement = Arrangement.spacedBy(KeelSpace.xs),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = if (granted) "Granted" else "Needed",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (granted) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    },
-                )
-            }
-            Text(
-                text = why,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (!granted) {
-                TextButton(onClick = onClick) { Text(action) }
-            }
-        }
-    }
-}
-
-@Composable
 private fun Hint(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-private fun hasNotifications(context: Context): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-
-private fun open(context: Context, intent: Intent) {
-    try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (_: Exception) {
-        // No matching Settings screen on this device; the card stays "Needed".
-    }
 }

@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.keel.design.theme.KeelTheme
-import com.keel.ui.nav.KeelNav
+import com.keel.ui.KeelRoot
 
 class MainActivity : ComponentActivity() {
 
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as KeelApp).container
         setContent {
             KeelTheme {
-                KeelNav(container = container)
+                KeelRoot(container = container)
             }
         }
     }
