@@ -1,15 +1,13 @@
 package com.keel.design.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.keel.design.theme.KeelSpace
-import com.keel.design.theme.PillShape
 
+/**
+ * The main action: a full width ink key. It is the same physical control as
+ * [Key], not a separate button style.
+ */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -17,14 +15,11 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Button(
+    Key(
+        text = text,
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = KeelSpace.touchTarget),
+        modifier = modifier.fillMaxWidth(),
         enabled = enabled,
-        shape = PillShape,
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
-    }
+        tone = KeyTone.Ink,
+    )
 }

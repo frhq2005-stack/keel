@@ -25,6 +25,7 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
+    val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -36,11 +37,11 @@ fun EmptyState(
             modifier = Modifier
                 .size(72.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(scheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             CheckGlyph(
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = scheme.onSurfaceVariant,
                 modifier = Modifier.size(32.dp),
                 strokeWidth = 3.dp,
             )
@@ -53,7 +54,7 @@ fun EmptyState(
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         action?.invoke()

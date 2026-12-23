@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,9 +30,15 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.keel.design.theme.KeelShapes
+import com.keel.design.theme.KeelSize
 import com.keel.design.theme.KeelSpace
-import com.keel.design.theme.TabularNumbers
+import com.keel.design.theme.PillShape
 
+/**
+ * One habit as an Instrument tile: icon well, name, schedule, optional week
+ * strip and the check key. [week] is oldest to newest, true for a done day.
+ */
 @Composable
 fun HabitRow(
     name: String,
@@ -39,37 +47,71 @@ fun HabitRow(
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     streak: Int = 0,
+    week: List<Boolean> = emptyList(),
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(vertical = KeelSpace.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(KeelSpace.md),
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = KeelShapes.medium,
+        color = scheme.surface,
     ) {
-        KeelCheck(checked = done, onCheckedChange = onToggle)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = schedule,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (streak > 0) {
-            Text(
-                text = "$streak",
-                style = MaterialTheme.typography.titleMedium.merge(TabularNumbers),
-                color = MaterialTheme.colorScheme.secondary,
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .padding(horizontal = KeelSpace.md, vertical = KeelSpace.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(KeelSpace.md),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(KeelSpace.lg))
+                    .background(if (done) scheme.primary else scheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (done) {
+                    CheckGlyph(color = scheme.onPrimary, modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(scheme.onSurfaceVariant),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (streak > 0) "$schedule · $streak day streak" else schedule,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (week.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.padding(top = KeelSpace.xs),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        week.forEach { dayDone ->
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(if (dayDone) scheme.onSurface else scheme.surfaceVariant),
+                            )
+                        }
+                    }
+                }
+            }
+            KeelCheck(checked = done, onCheckedChange = onToggle)
         }
     }
 }
@@ -80,25 +122,31 @@ fun KeelCheck(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val container = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    val mark = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .size(KeelSpace.touchTarget)
-            .clip(CircleShape)
+            .clip(PillShape)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
             .semantics { stateDescription = if (checked) "Done" else "Not done" },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(container),
+                .size(40.dp)
+                .clip(RoundedCornerShape(KeelSize.smallRadius))
+                .background(if (checked) scheme.primary else scheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) {
-                CheckGlyph(color = mark, modifier = Modifier.size(16.dp))
+                CheckGlyph(color = scheme.onPrimary, modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(scheme.onSurfaceVariant),
+                )
             }
         }
     }

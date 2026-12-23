@@ -30,7 +30,7 @@ fun ProgressRing(
     center: @Composable () -> Unit = {},
 ) {
     val clamped = progress.coerceIn(0f, 1f)
-    val animated by animateFloatAsState(targetValue = clamped, animationSpec = KeelMotion.standard, label = "ring")
+    val animated by animateFloatAsState(targetValue = clamped, animationSpec = KeelMotion.expressive, label = "ring")
     val track = MaterialTheme.colorScheme.surfaceVariant
     val fill = MaterialTheme.colorScheme.primary
 

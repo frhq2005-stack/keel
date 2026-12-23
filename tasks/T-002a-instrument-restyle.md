@@ -27,5 +27,10 @@ DesignGallery shows the new tokens and components in light, dark and font 2.0; n
 colors, dp or sp outside :core:design; `./scripts/verify.sh` passes.
 
 ## Plan
+1. Instrument tokens: new Color/Space/Shapes (orange default, presets change only accent, dynamic off), Figtree type kept.
+2. Canvas Readout (3x5 block digits) plus haptic helper behind a CompositionLocal setting.
+3. Tactile components: Key, RidgedWheel, SegmentedSwitch, SlideToConfirm, Toggle; restyle HabitRow, ProgressRing, PrimaryButton, EmptyState without breaking :app call sites.
+4. Rebuild DesignGallery to show every token and component.
+5. Unit tests for glyph/layout and wheel detent maths; re-record screenshots (light, dark, 200%), inspect, fix; verify.sh.
 
 ## Result
