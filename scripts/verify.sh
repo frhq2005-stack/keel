@@ -3,7 +3,9 @@
 source "$(dirname "$0")/lib.sh"
 mkdir -p build dist
 [ -x ./gradlew ] || { echo "FAIL: no Gradle wrapper yet"; exit 1; }
-if ! ./gradlew test :app:assembleDebug :app:lintDebug --console=plain >build/verify.log 2>&1; then
+# Robolectric + native-graphics screenshots are memory-hungry on this phone;
+# one worker at a time prevents Compose idling timeouts under CPU starvation.
+if ! ./gradlew test :app:assembleDebug :app:lintDebug --max-workers=1 --console=plain >build/verify.log 2>&1; then
   echo "FAIL. First errors:"
   grep -E '^e:|FAILED|What went wrong|error:|Lint found' -A2 build/verify.log | head -n 30
   exit 1
