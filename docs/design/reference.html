@@ -1,0 +1,102 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Keel prototype</title>
+<style>
+:root{--bg:#000;--tile:#211b18;--well:#15110f;--raise:#2e2623;--ink:#f4eeea;--mut:#a89c95;--acc:#ff7a42;color-scheme:dark}
+:root.light{--bg:#e6e5e2;--tile:#fff;--well:#dcdbd8;--raise:#efeeeb;--ink:#3f3835;--mut:#655f5b;--acc:#e8531f;color-scheme:light}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:14px Figtree,system-ui,sans-serif;user-select:none}
+#app{max-width:412px;margin:auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+.g{display:grid;gap:8px;grid-template-columns:repeat(6,1fr)}
+.t{background:var(--tile);border-radius:24px;padding:14px;grid-column:span 6;min-width:0}.h{grid-column:span 3}.th{grid-column:span 2}
+button,input{font:inherit;color:inherit;border:0;background:var(--raise);border-radius:16px;min-height:48px;padding:8px 12px}
+button{cursor:pointer;transition:transform .25s cubic-bezier(.3,2,.5,1),background .2s}button:active{transform:scale(.93)}
+.on,button.on{background:var(--ink);color:var(--tile)}
+small{color:var(--mut)}.row{display:flex;gap:6px;align-items:center}.row>.f{flex:1;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}header b{font-size:20px}
+.pill{background:var(--tile);border-radius:99px;padding:8px 13px}
+svg.px{display:block;margin:auto;max-width:100%}
+.blocks{display:flex;gap:4px;margin:14px 0 8px}.blocks i{flex:1;height:10px;border-radius:3px;background:var(--well);transition:background .3s}.blocks i.d{background:var(--acc)}
+.ic{width:44px;height:44px;border-radius:14px;background:var(--well);display:grid;place-items:center;flex:none;font-size:20px}
+.hab{position:relative;overflow:hidden;padding:10px}.hab.done .ic{background:var(--acc);color:#000}
+.wk{display:flex;gap:3px;margin-top:4px}.wk i{width:9px;height:9px;border-radius:2px;background:var(--well)}.wk i.d{background:var(--ink)}
+.ck{width:52px}.done .ck{background:var(--acc);color:#000}
+.wheel{height:76px;border-radius:18px;background:var(--well) repeating-linear-gradient(90deg,transparent 0 10px,var(--mut) 10px 12px) 0 50%/100% 34px repeat-x;position:relative;touch-action:pan-y;cursor:ew-resize}
+.wheel:after{content:"";position:absolute;left:50%;top:12px;bottom:12px;width:6px;margin-left:-3px;border-radius:3px;background:var(--acc)}
+.slide{position:relative;height:68px;border-radius:22px;background:var(--well);display:grid;place-items:center;color:var(--mut);touch-action:none;grid-column:span 6}
+.slide b{position:absolute;left:6px;top:6px;width:72px;height:56px;border-radius:18px;background:var(--ink);color:var(--tile);display:grid;place-items:center;font-size:22px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;touch-action:none}.bars i{flex:1;background:var(--mut);border-radius:2px}.bars i.s{background:var(--acc)}
+.map{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;overflow-x:auto;padding:2px}
+.map i{border-radius:3px;background:var(--ink)}.map i.s{outline:2px solid var(--acc)}
+.sw{width:56px;height:32px;min-height:32px;border-radius:12px;background:var(--well);padding:4px;flex:none}.sw:after{content:"";display:block;width:24px;height:24px;border-radius:8px;background:var(--mut);transition:.25s cubic-bezier(.3,1.8,.5,1)}.sw.y:after{margin-left:24px;background:var(--acc)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;background:var(--tile);border-radius:99px}nav button{border-radius:99px;min-width:78px}
+.full{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:24px 14px;z-index:2;animation:up .3s cubic-bezier(.2,1,.3,1)}.full>.g{max-width:384px;margin:auto}
+@keyframes up{from{transform:translateY(40px);opacity:0}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+<div id="app"></div><nav id="nav"></nav><div id="over" class="full" hidden></div>
+<script>
+const $=s=>document.querySelector(s),R=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+const S={tab:"Today",mins:45,strict:"Firm",range:"Month",bank:25,pass:3,sound:true,haptic:true,filter:true,remind:true,
+hab:[["Read 10 pages","▤",12,1,1],["Walk 6,000 steps","↟",23,0,6000],["Study Scala","λ",8,0,2],["Water","◒",4,0,8]].map(([n,i,s,d,g])=>({n,i,s,g,v:d?g:g==8?3:0})),
+apps:{Instagram:1,YouTube:1,TikTok:1,Reddit:0,Chrome:0}};
+let ac,timer;
+function fx(f=1800,v=8){if(S.haptic&&navigator.vibrate)try{navigator.vibrate(v)}catch(e){}if(!S.sound)return;try{ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.05,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.04);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.05)}catch(e){}}
+const G="111101101101111 010110010010111 111001111100111 111001111001111 101101111001001 111100111001111 111100111101111 111001001010010 111101111101111 111101111001111".split(" ");
+function px(t,h){let x=0,r="";for(const c of t){const g=c==":"?"0 1 0 1 0":c=="/"?"001001010100100":G[c],w=c==":"?1:3;[...g.replace(/ /g,"")].forEach((b,i)=>{if(+b)r+=`<rect x="${x+i%w}" y="${i/w|0}" width=".94" height=".94" rx=".12"/>`});x+=w+1}return `<svg class="px" role="img" aria-label="${t}" height="${h}" viewBox="0 0 ${x-1} 5" fill="currentColor">${r}</svg>`}
+const clock=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const head=(t,r)=>`<header><b>${t}</b><span class="pill">${r}</span></header>`;
+const seg=(k,o)=>`<div class="row">${o.map(v=>`<button class="f ${S[k]==v?"on":""}" data-a="set" data-k="${k}" data-v="${v}">${v}</button>`).join("")}</div>`;
+const tog=(k,n,d)=>`<div class="row" style="margin:10px 0"><div class="f">${n}<br><small>${d}</small></div><button class="sw ${S[k]?"y":""}" role="switch" aria-checked="${S[k]}" aria-label="${n}" data-a="tog" data-k="${k}"></button></div>`;
+const slide=(t,a)=>`<div class="slide" data-go="${a}">${t}<b>›</b></div>`;
+const heat=()=>`<div class="map">${R(182,i=>{const v=(i*13+(i>>2))%5;return `<i data-d="Day ${i+1}: ${v} of 4 done" style="opacity:${[.08,.28,.48,.72,1][v]}"></i>`})}</div>`;
+const V={
+Today(){const d=S.hab.filter(h=>h.v>=h.g).length,n=S.hab.length;return head("Today",`<span style="color:var(--acc)">■</span> 23 days`)+`<div class="g">
+<div class="t">${px(d+"/"+n,70)}<div class="blocks">${R(n,i=>`<i class="${i<d?"d":""}"></i>`)}</div><div class="row"><small class="f">${d<n?n-d+" to go, then your apps open":"All done. Apps are open."}</small><small>${S.bank} min banked</small></div></div>
+<div class="t row">${"MTWTFSS".split("").map((c,i)=>`<button class="f ${i==2?"on":""}" style="padding:4px;min-width:0" data-a="day" data-v="${i}">${c}<br><small>${21+i}</small></button>`).join("")}</div>
+${S.hab.map((h,i)=>`<div class="t hab ${h.v>=h.g?"done":""}"><div class="row"><div class="ic">${h.i}</div><div class="f">${h.n}<br><small>${h.g>1?h.v.toLocaleString()+" / "+h.g.toLocaleString()+" · ":""}${h.s} day streak</small><div class="wk">${R(7,j=>`<i class="${(j+i)%4&&j<6||j==6&&h.v>=h.g?"d":""}"></i>`)}</div></div><button class="ck" data-a="hab" data-v="${i}" aria-label="Log ${h.n}">${h.v>=h.g?"✓":h.g>1?"+":"○"}</button></div></div>`).join("")}
+<button class="t h" data-a="add">+ New habit</button><button class="t h" data-a="slip">Log a slip</button></div>`},
+Focus(){return head("Focus",`☂ ${S.pass} passes`)+`<div class="g"><div class="t">${px(clock(S.mins),82)}<p style="text-align:center;margin-top:8px"><small>Turn the wheel, 5 minutes a click</small></p></div>
+${[15,45,90].map(m=>`<button class="t th ${S.mins==m?"on":""}" data-a="min" data-v="${m}">${m}<br><small>minutes</small></button>`).join("")}
+<div class="t"><div class="wheel" id="wheel"></div><div class="row" style="margin-top:8px"><button class="f" data-a="step" data-v="-5">− 5</button><button class="f" data-a="step" data-v="5">+ 5</button></div></div>
+<div class="t"><small>Blocked</small><div class="row" style="flex-wrap:wrap;margin-top:8px">${Object.keys(S.apps).map(a=>`<button class="${S.apps[a]?"on":""}" data-a="apk" data-v="${a}">${a}</button>`).join("")}</div></div>
+<div class="t">${seg("strict",["Soft","Firm","Locked"])}<p style="margin-top:8px"><small>${{Soft:"Exit after a 15 second pause.",Firm:"Loosening a rule takes 24 hours.",Locked:"Also guards against uninstall."}[S.strict]}</small></p></div>${slide("Slide to start","start")}</div>`},
+Progress(){const n={Day:24,Month:30,Year:12}[S.range];return head("Progress","Sample data")+`<div class="g"><div class="t"><div class="bars">${R(n,i=>`<i data-d="${S.range=="Day"?i+":00":S.range=="Month"?"June "+(i+1):"Month "+(i+1)}: ${10+(i*37)%80} min focused" style="height:${10+(i*37)%80}%"></i>`)}</div><p id="read" style="text-align:center;margin-top:10px"><small>Drag across the bars</small></p></div>
+<div class="t">${seg("range",["Day","Month","Year"])}</div>
+${[["38","hours back"],["41","best streak"],["86%","this month"]].map(([a,b])=>`<div class="t th"><b style="font-size:24px">${a}</b><br><small>${b}</small></div>`).join("")}
+<div class="t"><div class="row"><span class="f">Consistency</span><small>26 weeks</small></div><div style="margin-top:10px">${heat()}</div><p id="day" style="margin-top:8px"><small>Touch a day</small></p></div>
+<div class="t">Pattern this week<br><small>2 of 3 slips came after 23:00. Try a wind down block at 22:30.</small><button style="margin-top:8px;width:100%" data-a="wind">Add that block</button></div></div>`},
+You(){return head("You",`<span style="color:var(--acc)">■</span> synced`)+`<div class="g">
+${[["dark","◐ Dark"],["light","☀ Light"]].map(([v,n])=>`<button class="t h ${(document.documentElement.className=="light"?"light":"dark")==v?"on":""}" data-a="theme" data-v="${v}">${n}</button>`).join("")}
+<div class="t row">${["#ff7a42","#e8531f","#3fa66b","#4d8dff","#c46bff"].map(c=>`<button class="f" style="background:${c}" aria-label="Accent ${c}" data-a="acc" data-v="${c}"></button>`).join("")}</div>
+<div class="t">${tog("haptic","Haptics","A tick for every click")}${tog("sound","Click sounds","Quiet mechanical ticks")}${tog("remind","Evening reminder","Only if habits are open")}${tog("filter","Adult content filter","All browsers, via local VPN")}</div>
+<div class="t h">Devices<br><small>Phone: now<br>Tablet: 2 min ago</small></div><div class="t h">Partner<br><small>Sees streaks only</small></div>
+<div class="t">Protection health<br><small>Usage access ✓ &nbsp; Overlay ✓ &nbsp; Battery ⚠ tap to fix in the real app</small></div></div>`}};
+function render(){$("#app").innerHTML=V[S.tab]();$("#nav").innerHTML=["Today","Focus","Progress","You"].map(t=>`<button class="${S.tab==t?"on":""}" data-a="tab" data-v="${t}">${t}</button>`).join("")}
+function close(){clearInterval(timer);$("#over").hidden=true;$("#nav").hidden=false;render()}
+function open(h){const o=$("#over");o.innerHTML=`<div class="g">${h}</div>`;o.hidden=false;$("#nav").hidden=true}
+function lock(){let s=S.mins*60;open(`<div class="t" id="cd"></div><div class="t h"><small>Blocked</small><br>${Object.keys(S.apps).filter(a=>S.apps[a]).join(", ")||"nothing"}</div><div class="t h"><small>Mode</small><br>${S.strict}</div><button class="t h" data-a="more">+15 min</button><button class="t h" data-a="call">✆ Phone</button><button class="t" data-a="exit">☂ Use emergency pass (${S.pass} left)</button>`);
+const tick=()=>{$("#cd").innerHTML=px(clock(s/60|0),78)+`<p style="text-align:center;margin-top:10px"><small>${s%60} seconds, stay with it</small></p>`};window.more=()=>{s+=900;tick()};tick();timer=setInterval(()=>{s--;tick();if(s<=0){S.bank+=10;close()}},1000)}
+const A={
+tab:v=>{S.tab=v;scrollTo(0,0)},set:(v,e)=>S[e.dataset.k]=v,tog:(v,e)=>S[e.dataset.k]=!S[e.dataset.k],
+min:v=>S.mins=+v,step:v=>S.mins=Math.min(720,Math.max(5,S.mins+ +v)),apk:v=>S.apps[v]^=1,
+hab:v=>{const h=S.hab[v];if(h.v>=h.g){h.v=0;h.s--;return}h.v+=h.g>100?2000:1;if(h.v>=h.g){h.v=h.g;h.s++;S.bank+=10;fx(2600,30)}},
+theme:v=>document.documentElement.className=v,acc:v=>document.documentElement.style.setProperty("--acc",v),
+day:()=>{},wind:(v,e)=>{e.textContent="Added for 22:30"},
+add:()=>open(`<div class="t"><b>New habit</b><input id="name" aria-label="Habit name" placeholder="Name it" style="width:100%;margin-top:10px"></div><div class="t">Times a day<div class="row" style="margin-top:8px"><button data-a="goal" data-v="-1">−</button><b class="f" id="goal" style="text-align:center;font-size:28px">1</b><button data-a="goal" data-v="1">+</button></div></div><button class="t h" data-a="close">Cancel</button><button class="t h on" data-a="save">Save</button>`),
+goal:v=>$("#goal").textContent=Math.max(1,+$("#goal").textContent+ +v),
+save:()=>{S.hab.push({n:$("#name").value.replace(/[<>&]/g,"")||"New habit",i:"◆",s:0,v:0,g:+$("#goal").textContent});close()},
+slip:()=>open(`<div class="t"><b>Log a slip</b><br><small>No lecture. What set it off?</small></div>${["Bored","Tired","Stressed","Lonely"].map(t=>`<button class="t h" data-a="slipped">${t}</button>`).join("")}<button class="t" data-a="close">Cancel</button>`),
+slipped:()=>{S.bank=Math.max(0,S.bank-15);close()},close,more:()=>window.more(),call:(v,e)=>e.textContent="Dialer stays open",
+exit:()=>{if(S.pass){S.pass--;close()}}};
+const still=["day","wind","goal","more","call","add","slip","exit","save","close","slipped"];
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;fx();A[b.dataset.a](b.dataset.v,b);if(!still.includes(b.dataset.a))render()});
+let drag;
+document.addEventListener("pointerdown",e=>{const w=e.target.closest("#wheel"),s=e.target.closest(".slide");if(w)drag={w,x:e.clientX,o:0};else if(s)drag={s,x:e.clientX,d:0};else scrub(e)});
+document.addEventListener("pointermove",e=>{if(!drag)return scrub(e);const dx=e.clientX-drag.x;
+if(drag.w){drag.o+=dx;drag.x=e.clientX;drag.w.style.backgroundPositionX=drag.o+"px";const n=Math.trunc(drag.o/24),k=n-(drag.n||0);if(k){drag.n=n;S.mins=Math.min(720,Math.max(5,S.mins+k*5));$("#app .t").firstElementChild.outerHTML=px(clock(S.mins),82);fx(1400,5)}}
+else{drag.d=Math.max(0,Math.min(dx,drag.s.offsetWidth-84));drag.s.lastChild.style.transform=`translateX(${drag.d}px)`}});
+const up=e=>{if(!drag)return;const d=drag;drag=null;if(d.w)return render();if(e.type=="pointerup"&&d.d>(d.s.offsetWidth-84)*.9){fx(2600,40);lock()}d.s.lastChild.style.transform=""};
+document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
+let last;function scrub(e){if(e.type=="pointermove"&&!e.buttons)return;const c=document.elementFromPoint(e.clientX,e.clientY);if(!c?.dataset.d||c==last)return;last?.classList.remove("s");c.classList.add("s");last=c;$(c.closest(".bars")?"#read":"#day").textContent=c.dataset.d;fx(1600,4)}
+render();
+</script>
