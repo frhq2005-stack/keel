@@ -5,18 +5,24 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import com.keel.domain.AccentToken
+import com.keel.domain.AppearanceKeys
 
 /**
  * Accent presets. Only [accent] changes between them: the Instrument palette is
  * otherwise fixed. Light accent is for shapes and large marks, never small text.
+ * Values come from [AccentToken] so the watcher overlay stays in sync.
  */
-enum class KeelAccent(val light: Color, val dark: Color) {
-    Orange(Color(0xFFE8531F), Color(0xFFFF7A42)),
-    Green(Color(0xFF3F7F5C), Color(0xFF8FD9AE)),
-    Blue(Color(0xFF3F6E9E), Color(0xFF9CC7F5)),
-    Violet(Color(0xFF6B4B9E), Color(0xFFC9B8F5)),
-    Rose(Color(0xFF9E3F5C), Color(0xFFF5A9BC)),
-    Teal(Color(0xFF2F7F7F), Color(0xFF8FD9D9)),
+enum class KeelAccent(val token: AccentToken) {
+    Orange(AccentToken.Orange),
+    Green(AccentToken.Green),
+    Blue(AccentToken.Blue),
+    Violet(AccentToken.Violet),
+    Rose(AccentToken.Rose),
+    Teal(AccentToken.Teal);
+
+    val light: Color get() = Color(token.lightArgb)
+    val dark: Color get() = Color(token.darkArgb)
 }
 
 /** The Instrument palette. Read these instead of inventing colors in feature code. */
@@ -34,7 +40,7 @@ object KeelColors {
     val DarkMuted = Color(0xFFADA19A)
 
     /** Text and glyphs drawn on top of the accent. */
-    val OnAccent = Color(0xFF141110)
+    val OnAccent = Color(AppearanceKeys.ON_ACCENT_ARGB)
 
     val DangerLight = Color(0xFFB3261E)
     val DangerDark = Color(0xFFFFB4AB)

@@ -6,6 +6,12 @@
     android:clickable="true"
     android:focusable="true">
 
+    <View
+        android:id="@+id/overlay_accent"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_gravity="top" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
