@@ -1,7 +1,7 @@
 ---
 id: T-017a
 title: Accents, icon choice and density
-status: todo
+status: done
 tier: any
 deps: [T-008, T-002a]
 locks: [manifest]
