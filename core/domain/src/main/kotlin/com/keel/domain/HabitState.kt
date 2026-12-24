@@ -13,6 +13,10 @@ data class HabitState(
     val blockGroups: Map<BlockGroupId, BlockGroup> = emptyMap(),
     val slipJournal: List<SlipRecord> = emptyList(),
     val consequencePlan: ConsequencePlan = ConsequencePlan(),
+    val cooldownHours: Int = DEFAULT_COOLDOWN_HOURS,
+    val pendingRuleChanges: List<PendingRuleChange> = emptyList(),
+    val emergencyPasses: List<EmergencyPass> = emptyList(),
+    val softDismisses: List<SoftDismiss> = emptyList(),
 ) {
     fun habit(id: HabitId): Habit? = habits[id]
 
@@ -59,6 +63,21 @@ fun fold(state: HabitState, event: HabitEvent): HabitState = when (event) {
             .sortedWith(compareBy({ it.date }, { it.minuteOfDay })),
     )
     is HabitEvent.ConsequencePlanSaved -> state.copy(consequencePlan = event.plan)
+    is HabitEvent.RuleChangeQueued -> state.copy(
+        pendingRuleChanges = state.pendingRuleChanges + event.request,
+    )
+    is HabitEvent.RuleChangeCommitted -> state.copy(
+        pendingRuleChanges = state.pendingRuleChanges.filterNot { it.id == event.requestId },
+    )
+    is HabitEvent.CooldownSaved -> state.copy(
+        cooldownHours = event.hours.coerceIn(MIN_COOLDOWN_HOURS, MAX_COOLDOWN_HOURS),
+    )
+    is HabitEvent.EmergencyPassUsed -> state.copy(
+        emergencyPasses = state.emergencyPasses + event.pass,
+    )
+    is HabitEvent.SoftDismissed -> state.copy(
+        softDismisses = state.softDismisses + SoftDismiss(event.atWallMillis, event.elapsedMillis, event.bootId),
+    )
 }
 
 fun fold(events: List<HabitEvent>): HabitState = events.fold(HabitState()) { state, event -> fold(state, event) }

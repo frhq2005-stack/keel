@@ -78,4 +78,29 @@ sealed interface HabitEvent {
     @Serializable
     @SerialName("consequence_plan_saved")
     data class ConsequencePlanSaved(val plan: ConsequencePlan) : HabitEvent
+
+    /** Loosening a Firm/Locked rule is delayed by 1 to 72 h. */
+    @Serializable
+    @SerialName("rule_change_queued")
+    data class RuleChangeQueued(val request: PendingRuleChange) : HabitEvent
+
+    /** A queued loosening became due and was applied, together with its underlying event. */
+    @Serializable
+    @SerialName("rule_change_committed")
+    data class RuleChangeCommitted(val requestId: String, val atWallMillis: Long) : HabitEvent
+
+    /** The user chose the loosening cooldown (1 to 72 hours). */
+    @Serializable
+    @SerialName("cooldown_saved")
+    data class CooldownSaved(val hours: Int) : HabitEvent
+
+    /** S4: a logged, time-limited pass over every rule. */
+    @Serializable
+    @SerialName("emergency_pass_used")
+    data class EmergencyPassUsed(val pass: EmergencyPass) : HabitEvent
+
+    /** S1: a short dismissal after the block screen's delay. */
+    @Serializable
+    @SerialName("soft_dismissed")
+    data class SoftDismissed(val atWallMillis: Long, val elapsedMillis: Long, val bootId: String) : HabitEvent
 }

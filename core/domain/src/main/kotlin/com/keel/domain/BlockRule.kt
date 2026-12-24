@@ -135,6 +135,17 @@ sealed interface UnlockRule {
     }
 }
 
+/** How hard a group is to loosen. S4 (emergency pass) always exists on top of these. */
+@Serializable
+enum class Strictness {
+    /** S1: block screen can be dismissed after a short wait. */
+    Soft,
+    /** S2: loosening the group waits 1 to 72 h; tightening is instant. */
+    Firm,
+    /** S3: S2 plus optional uninstall protection (device admin). */
+    Locked,
+}
+
 /** One named set of targets with one schedule and one unlock rule. */
 @Serializable
 data class BlockGroup(
@@ -143,6 +154,7 @@ data class BlockGroup(
     val targets: Set<BlockTarget>,
     val schedule: BlockSchedule = BlockSchedule.Always,
     val unlock: UnlockRule,
+    val strictness: Strictness = Strictness.Firm,
 ) {
     init {
         require(name.isNotBlank()) { "name must not be blank" }

@@ -16,7 +16,9 @@ data class DayProgress(
     val availableMinutes: Int get() = (bankedMinutes - spentMinutes).coerceAtLeast(0)
 }
 
-enum class AllowReason { ESSENTIAL, NOT_SCHEDULED, UNLOCKED, EARNED_MINUTES }
+enum class AllowReason {
+    ESSENTIAL, EMERGENCY_PASS, SOFT_DISMISS, NOT_SCHEDULED, UNLOCKED, EARNED_MINUTES,
+}
 
 /** One answer per (target, moment). Block carries what is left for a calm, useful screen. */
 sealed interface Verdict {
@@ -34,20 +36,25 @@ data class DecideContext(
      * only trusts and tests the list.
      */
     val essentials: Set<String> = emptySet(),
+    val emergencyPassActive: Boolean = false,
+    val softDismissActive: Boolean = false,
 )
 
 /**
  * The one enforcement decision. Order matters:
  * 1. essentials (and Keel itself) are always allowed, no rule can override that
- * 2. no active group for this target: allowed
- * 3. every active group unlocked: allowed
- * 4. minutes in the bank: allowed, the caller spends one
- * 5. otherwise blocked by the closest group to unlocking
+ * 2. S4 emergency pass and S1 soft dismiss are exit paths, always honoured
+ * 3. no active group for this target: allowed
+ * 4. every active group unlocked: allowed
+ * 5. minutes in the bank: allowed, the caller spends one
+ * 6. otherwise blocked by the closest group to unlocking
  */
 fun decide(groups: List<BlockGroup>, target: BlockTarget, context: DecideContext): Verdict {
     if (target is BlockTarget.App && target.packageName.isEssential(context)) {
         return Verdict.Allow(AllowReason.ESSENTIAL)
     }
+    if (context.emergencyPassActive) return Verdict.Allow(AllowReason.EMERGENCY_PASS)
+    if (context.softDismissActive) return Verdict.Allow(AllowReason.SOFT_DISMISS)
     val active = groups.filter { target in it.targets && it.schedule.isActive(context.now) }
     if (active.isEmpty()) return Verdict.Allow(AllowReason.NOT_SCHEDULED)
 
