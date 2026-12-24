@@ -24,3 +24,9 @@ Tests for every bypass in the skill list; exit path always exists.
 5. Tests for every bypass in enforcement-check; screenshots; `verify.sh`, checkpoint, finish.
 
 ## Result
+Implemented S1-S4 in `:core:domain` (`Strictness.kt`, `BlockRule.kt`, `Decide.kt`, `HabitEvent.kt`, `HabitState.kt`), `:enforce` (`BootClock.kt`, `DeviceAdmin.kt`, `BlockWatchService.kt`, `BlockOverlay.kt`, manifest + `res/xml/device_admin.xml`) and `:app` Focus UI (`StrictnessCard.kt`, `FocusViewModel.kt`, `FocusScreen.kt`, `BlockGroupEditor.kt`).
+- S1: 15 s visible countdown, then 15 min soft dismiss; S4: 15 min pass, 2 per calendar month, logged with both clocks, always available on the overlay and Focus.
+- S2/S3: loosening waits the chosen 1-72 h; tightening is instant; commit is one atomic event and requires wall + monotonic clocks (plus boot id) to agree, so clock changes and reboot cannot shorten a lock.
+- S3: opt-in device admin with plain explanation and explicit deactivation; declares no policies.
+- Bypass tests (`StrictnessTest`, `EventCodecTest`, `FocusViewModelTest`, `DeviceAdminTest`, `BlockWatchServiceTest`, `BlockMessageTest`) and `./scripts/verify.sh` pass; `strictness-light.png` / `strictness-dark.png` recorded.
+- Not tested on a real phone: device admin activation/exit dialog, overlay countdown/buttons, watcher commit across reboot, ColorOS battery behaviour.

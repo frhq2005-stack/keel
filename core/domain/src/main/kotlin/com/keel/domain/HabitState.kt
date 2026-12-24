@@ -66,8 +66,9 @@ fun fold(state: HabitState, event: HabitEvent): HabitState = when (event) {
     is HabitEvent.RuleChangeQueued -> state.copy(
         pendingRuleChanges = state.pendingRuleChanges + event.request,
     )
-    is HabitEvent.RuleChangeCommitted -> state.copy(
-        pendingRuleChanges = state.pendingRuleChanges.filterNot { it.id == event.requestId },
+    is HabitEvent.RuleChangeCommitted -> fold(
+        state.copy(pendingRuleChanges = state.pendingRuleChanges.filterNot { it.id == event.requestId }),
+        event.result,
     )
     is HabitEvent.CooldownSaved -> state.copy(
         cooldownHours = event.hours.coerceIn(MIN_COOLDOWN_HOURS, MAX_COOLDOWN_HOURS),

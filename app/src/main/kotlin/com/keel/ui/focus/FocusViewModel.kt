@@ -22,6 +22,7 @@ import com.keel.domain.dueRuleChanges
 import com.keel.domain.emergencyPassActive
 import com.keel.domain.emergencyPassesUsed
 import com.keel.domain.fold
+import com.keel.domain.resultEvent
 import com.keel.domain.ruleChangeOutcome
 import com.keel.enforce.BootClock
 import com.keel.enforce.WatchStatus
@@ -118,11 +119,13 @@ class FocusViewModel(
         if (due.isEmpty()) return
         viewModelScope.launch {
             for (request in due) {
-                appendNow(HabitEvent.RuleChangeCommitted(request.id, wall))
-                appendNow(when (val change = request.change) {
-                    is RuleChange.SaveGroup -> HabitEvent.BlockGroupSaved(change.group)
-                    is RuleChange.RemoveGroup -> HabitEvent.BlockGroupRemoved(change.id)
-                })
+                appendNow(
+                    HabitEvent.RuleChangeCommitted(
+                        requestId = request.id,
+                        atWallMillis = wall,
+                        result = request.change.resultEvent(),
+                    ),
+                )
             }
         }
     }

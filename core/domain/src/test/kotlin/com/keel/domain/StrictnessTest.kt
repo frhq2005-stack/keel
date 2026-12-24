@@ -137,9 +137,14 @@ class StrictnessTest {
         assertTrue(dueRuleChanges(pending, wall + 23 * 3_600_000L, 100L, "boot-2").isEmpty())
         assertEquals(1, dueRuleChanges(pending, wall + 24 * 3_600_000L, 100L, "boot-2").size)
 
-        val committed = fold(listOf(HabitEvent.RuleChangeQueued(request),
-            HabitEvent.RuleChangeCommitted("q1", wall + 24 * 3_600_000L),
-            HabitEvent.BlockGroupRemoved(BlockGroupId("social"))))
+        val committed = fold(listOf(
+            HabitEvent.RuleChangeQueued(request),
+            HabitEvent.RuleChangeCommitted(
+                requestId = "q1",
+                atWallMillis = wall + 24 * 3_600_000L,
+                result = request.change.resultEvent(),
+            ),
+        ))
         assertTrue(committed.pendingRuleChanges.isEmpty())
         assertTrue(committed.blockGroups.isEmpty())
     }

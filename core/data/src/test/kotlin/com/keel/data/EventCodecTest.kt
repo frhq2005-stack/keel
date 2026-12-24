@@ -3,8 +3,17 @@ package com.keel.data
 import com.keel.domain.Habit
 import com.keel.domain.HabitEvent
 import com.keel.domain.HabitId
+import com.keel.domain.BlockGroup
+import com.keel.domain.BlockGroupId
+import com.keel.domain.BlockTarget
+import com.keel.domain.EmergencyPass
 import com.keel.domain.HabitKind
+import com.keel.domain.PendingRuleChange
+import com.keel.domain.RuleChange
 import com.keel.domain.Schedule
+import com.keel.domain.Strictness
+import com.keel.domain.UnlockRule
+import com.keel.domain.resultEvent
 import java.time.DayOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -39,6 +48,32 @@ class EventCodecTest {
         roundTrip(HabitEvent.Slipped(HabitId("read"), day))
         roundTrip(HabitEvent.Froze(HabitId("read"), day))
         roundTrip(HabitEvent.Vacation(day..day.plusDays(3)))
+    }
+
+    @Test
+    fun strictnessEventsRoundTripIncludingNestedCommit() {
+        val group = BlockGroup(
+            id = BlockGroupId("social"),
+            name = "Social",
+            targets = setOf(BlockTarget.App("com.instagram.android")),
+            unlock = UnlockRule.One(HabitId("read")),
+            strictness = Strictness.Locked,
+        )
+        val request = PendingRuleChange(
+            id = "q1",
+            change = RuleChange.RemoveGroup(group.id),
+            delayHours = 24,
+            requestedWallMillis = 1_700_000_000_000L,
+            earliestWallMillis = 1_700_086_400_000L,
+            earliestElapsedMillis = 86_400_000L,
+            bootId = "boot-1",
+        )
+        roundTrip(HabitEvent.BlockGroupSaved(group))
+        roundTrip(HabitEvent.RuleChangeQueued(request))
+        roundTrip(HabitEvent.RuleChangeCommitted("q1", 1_700_086_400_000L, request.change.resultEvent()))
+        roundTrip(HabitEvent.CooldownSaved(48))
+        roundTrip(HabitEvent.EmergencyPassUsed(EmergencyPass("p1", 1_700_000_000_000L, 50_000L, "boot-1")))
+        roundTrip(HabitEvent.SoftDismissed(1_700_000_000_000L, 50_000L, "boot-1"))
     }
 
     @Test

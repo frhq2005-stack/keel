@@ -25,7 +25,6 @@ import com.keel.domain.EMERGENCY_PASSES_PER_MONTH
 import com.keel.domain.EmergencyPass
 import com.keel.domain.HabitEvent
 import com.keel.domain.HabitState
-import com.keel.domain.RuleChange
 import com.keel.domain.Verdict
 import com.keel.domain.canUseEmergencyPass
 import com.keel.domain.decide
@@ -33,6 +32,7 @@ import com.keel.domain.dueRuleChanges
 import com.keel.domain.emergencyPassActive
 import com.keel.domain.emergencyPassesUsed
 import com.keel.domain.fold
+import com.keel.domain.resultEvent
 import com.keel.domain.softDismissActive
 import java.time.LocalDateTime
 import kotlinx.coroutines.CancellationException
@@ -156,12 +156,13 @@ class BlockWatchService : Service() {
         val elapsed = BootClock.elapsedMillis()
         val boot = BootClock.bootId(this)
         for (request in dueRuleChanges(logState, wall, elapsed, boot)) {
-            val underlying = when (val change = request.change) {
-                is RuleChange.SaveGroup -> HabitEvent.BlockGroupSaved(change.group)
-                is RuleChange.RemoveGroup -> HabitEvent.BlockGroupRemoved(change.id)
-            }
-            append(HabitEvent.RuleChangeCommitted(request.id, wall))
-            append(underlying)
+            append(
+                HabitEvent.RuleChangeCommitted(
+                    requestId = request.id,
+                    atWallMillis = wall,
+                    result = request.change.resultEvent(),
+                ),
+            )
             Log.i(TAG, "committed due rule change ${request.id}")
         }
     }

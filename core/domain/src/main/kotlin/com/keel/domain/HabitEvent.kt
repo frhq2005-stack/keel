@@ -84,10 +84,14 @@ sealed interface HabitEvent {
     @SerialName("rule_change_queued")
     data class RuleChangeQueued(val request: PendingRuleChange) : HabitEvent
 
-    /** A queued loosening became due and was applied, together with its underlying event. */
+    /** A queued loosening became due and was applied atomically with its result. */
     @Serializable
     @SerialName("rule_change_committed")
-    data class RuleChangeCommitted(val requestId: String, val atWallMillis: Long) : HabitEvent
+    data class RuleChangeCommitted(
+        val requestId: String,
+        val atWallMillis: Long,
+        val result: HabitEvent,
+    ) : HabitEvent
 
     /** The user chose the loosening cooldown (1 to 72 hours). */
     @Serializable

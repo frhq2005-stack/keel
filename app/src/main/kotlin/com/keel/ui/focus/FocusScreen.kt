@@ -302,7 +302,7 @@ private fun GroupCard(
                 text = when (group.strictness) {
                     Strictness.Soft -> "Block screen can be dismissed after a 15 s wait."
                     Strictness.Firm -> "Loosening this group waits for the cooldown."
-                    Strictness.Locked -> "Firm rules plus optional uninstall protection."
+                    Strictness.Locked -> "Firm rules; turn on uninstall protection below if you want it."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

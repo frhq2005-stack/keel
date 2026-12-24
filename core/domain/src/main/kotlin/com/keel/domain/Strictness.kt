@@ -144,6 +144,12 @@ fun ruleChangeOutcome(
     )
 }
 
+/** The underlying rule event a queued change applies when it becomes due. */
+fun RuleChange.resultEvent(): HabitEvent = when (this) {
+    is RuleChange.SaveGroup -> HabitEvent.BlockGroupSaved(group)
+    is RuleChange.RemoveGroup -> HabitEvent.BlockGroupRemoved(id)
+}
+
 /** A queued loosening is due only when wall and monotonic clocks both agree. */
 fun isDue(request: PendingRuleChange, wallNow: Long, elapsedNow: Long, bootId: String): Boolean =
     wallNow >= request.earliestWallMillis &&
