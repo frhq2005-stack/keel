@@ -10,7 +10,7 @@ The repo is the memory: if it is not here and pushed, it did not happen.
    (through the normal task flow, or directly for this file alone).
 
 ## Current state
-- Date: 2026-12-23. Branch `main`. Last commit: T-019 (watcher diagnostics and blocking bug).
+- Date: 2026-12-24. Branch `main`. Last commit: T-017a (accents, icon choice, accent-aware overlay).
 - Done: T-000 (machine check), T-001 (skeleton + first APK), T-002 (design system),
   T-002b (Roborazzi screenshots), T-002a (Instrument restyle: new palette, block readout,
   tactile Key/Dial/Segmented/Slide/Toggle, restyled components), T-003 (habit domain),
@@ -23,7 +23,8 @@ The repo is the memory: if it is not here and pushed, it did not happen.
   Done/Snooze and a Glance today widget), T-011 (bounded consequences, slip journal
   and weekly pattern), T-012 (Progress tab: consistency chart, range totals, stats
   and weekly review), T-017 (first-run onboarding: habit, app, permissions, watch),
-  T-019 (watcher diagnostics; overlay moved to the main thread after a no-block report).
+  T-019 (watcher diagnostics; overlay moved to the main thread after a no-block report),
+  T-017a (You appearance: 6 accents, 3 launcher icons, accent-aware block overlay).
 - Modules: `:app`, `:core:design`, `:core:domain`, `:core:data`, `:enforce`. All tests
   and `./scripts/verify.sh` pass as of the last commit.
 - The app opens on a four-tab Navigation 3 shell. Today is real; Focus manages
@@ -31,7 +32,7 @@ The repo is the memory: if it is not here and pushed, it did not happen.
   design system is Instrument now; screens keep their old layouts until their restyle.
 
 ## Next
-- T-017a (accents/icon/density, released and still todo) or T-017b (import/export).
+- T-017b (import/export), T-010 (strictness) and T-013 (sync design) are ready.
   T-010 (strictness) and T-013 (sync design) are the next strong tasks; run with `--strong`.
 - The human must retest blocking on the phone with T-019: the Focus line now says which
   app was seen and what was decided. Also still open: ADR 0003 numbers, the T-008 reboot
