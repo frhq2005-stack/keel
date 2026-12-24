@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import com.keel.design.component.PrimaryButton
+import com.keel.design.component.SegmentedSwitch
 import com.keel.design.theme.KeelShapes
 import com.keel.design.theme.KeelSpace
 import com.keel.domain.BlockGroup
@@ -42,6 +43,7 @@ import com.keel.domain.BlockSchedule
 import com.keel.domain.BlockTarget
 import com.keel.domain.Habit
 import com.keel.domain.HabitId
+import com.keel.domain.Strictness
 import com.keel.domain.UnlockRule
 import java.time.DayOfWeek
 import java.util.UUID
@@ -67,6 +69,7 @@ fun BlockGroupEditor(
     var anyCount by remember { mutableIntStateOf(1) }
     var oneHabit by remember { mutableStateOf<HabitId?>(null) }
     var days by remember { mutableStateOf<Set<DayOfWeek>>(emptySet()) }
+    var strictness by remember { mutableStateOf(Strictness.Firm) }
     var picking by remember { mutableStateOf(false) }
 
     val habitIds = habits.map { it.id }.toSet()
@@ -184,6 +187,16 @@ fun BlockGroupEditor(
                 }
             }
             item {
+                Section("Strictness") {
+                    SegmentedSwitch(
+                        options = listOf("S1 Soft", "S2 Firm", "S3 Locked"),
+                        selectedIndex = strictness.ordinal,
+                        onSelect = { strictness = Strictness.entries[it] },
+                    )
+                    Hint("Soft: 15 s wait then dismiss. Firm: loosening waits. Locked: Firm plus optional uninstall protection.")
+                }
+            }
+            item {
                 PrimaryButton(
                     text = "Save group",
                     enabled = canSave,
@@ -200,6 +213,7 @@ fun BlockGroupEditor(
                                     BlockSchedule.Days(days)
                                 },
                                 unlock = ready,
+                                strictness = strictness,
                             ),
                         )
                     },

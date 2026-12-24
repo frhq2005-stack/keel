@@ -29,11 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.keel.design.component.PrimaryButton
+import com.keel.design.component.SegmentedSwitch
 import com.keel.design.theme.KeelShapes
 import com.keel.design.theme.KeelSpace
 import com.keel.domain.BlockGroup
 import com.keel.domain.BlockGroupId
 import com.keel.domain.ConsequencePlan
+import com.keel.domain.Strictness
+import com.keel.enforce.DeviceAdmin
 import com.keel.enforce.Enforcement
 import com.keel.enforce.watchSummary
 import com.keel.ui.permissions.PermissionCard
@@ -47,6 +50,9 @@ fun FocusScreen(
     onSaveGroup: (BlockGroup) -> Unit,
     onRemoveGroup: (BlockGroupId) -> Unit,
     onSavePlan: (ConsequencePlan) -> Unit = {},
+    onSaveCooldown: (Int) -> Unit = {},
+    onUsePass: () -> Unit = {},
+    onCommitDue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -54,6 +60,7 @@ fun FocusScreen(
     var overlay by remember { mutableStateOf(Enforcement.canDrawOverlays(context)) }
     var notifications by remember { mutableStateOf(hasNotifications(context)) }
     var battery by remember { mutableStateOf(Enforcement.isIgnoringBatteryOptimizations(context)) }
+    var adminActive by remember { mutableStateOf(DeviceAdmin.isActive(context)) }
     var editing by rememberSaveable { mutableStateOf(false) }
     val apps = remember(context) { loadLaunchableApps(context) }
 
@@ -62,12 +69,17 @@ fun FocusScreen(
         overlay = Enforcement.canDrawOverlays(context)
         notifications = hasNotifications(context)
         battery = Enforcement.isIgnoringBatteryOptimizations(context)
+        adminActive = DeviceAdmin.isActive(context)
+        onCommitDue()
         onPauseOrDispose { }
     }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { notifications = it }
+    val adminLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { adminActive = DeviceAdmin.isActive(context) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -142,6 +154,19 @@ fun FocusScreen(
         item { ReminderCard() }
         item { ConsequenceCard(plan = state.consequencePlan, onSave = onSavePlan) }
         item {
+            StrictnessCard(
+                state = state,
+                adminActive = adminActive,
+                onSaveCooldown = onSaveCooldown,
+                onUsePass = onUsePass,
+                onActivateAdmin = { adminLauncher.launch(DeviceAdmin.activationIntent(context)) },
+                onDeactivateAdmin = {
+                    DeviceAdmin.deactivate(context)
+                    adminActive = DeviceAdmin.isActive(context)
+                },
+            )
+        }
+        item {
             Text("Block groups", style = MaterialTheme.typography.titleLarge)
         }
         if (state.groups.isEmpty()) {
@@ -154,7 +179,11 @@ fun FocusScreen(
             }
         } else {
             items(state.groups, key = { it.id.value }) { group ->
-                GroupCard(group = group, onRemove = { onRemoveGroup(group.id) })
+                GroupCard(
+                    group = group,
+                    onRemove = { onRemoveGroup(group.id) },
+                    onStrictness = { onSaveGroup(group.copy(strictness = it)) },
+                )
             }
         }
         item {
@@ -231,7 +260,11 @@ private fun WatchCard(state: FocusUiState) {
 }
 
 @Composable
-private fun GroupCard(group: BlockGroup, onRemove: () -> Unit) {
+private fun GroupCard(
+    group: BlockGroup,
+    onRemove: () -> Unit,
+    onStrictness: (Strictness) -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = KeelShapes.medium,
@@ -252,6 +285,26 @@ private fun GroupCard(group: BlockGroup, onRemove: () -> Unit) {
             Text(
                 text = "${group.targets.size} apps · ${group.unlock.summary()} · ${group.schedule.summary()}",
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = KeelSpace.sm),
+            )
+            Text(
+                text = "Strictness",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SegmentedSwitch(
+                options = listOf("S1 Soft", "S2 Firm", "S3 Locked"),
+                selectedIndex = group.strictness.ordinal,
+                onSelect = { onStrictness(Strictness.entries[it]) },
+            )
+            Text(
+                text = when (group.strictness) {
+                    Strictness.Soft -> "Block screen can be dismissed after a 15 s wait."
+                    Strictness.Firm -> "Loosening this group waits for the cooldown."
+                    Strictness.Locked -> "Firm rules plus optional uninstall protection."
+                },
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = KeelSpace.md, end = KeelSpace.sm),
             )

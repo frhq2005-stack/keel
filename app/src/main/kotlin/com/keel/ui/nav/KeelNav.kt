@@ -120,6 +120,9 @@ private fun FocusRoute(container: AppContainer) {
         onSaveGroup = viewModel::saveGroup,
         onRemoveGroup = viewModel::removeGroup,
         onSavePlan = viewModel::saveConsequencePlan,
+        onSaveCooldown = viewModel::saveCooldown,
+        onUsePass = { viewModel.useEmergencyPass() },
+        onCommitDue = viewModel::commitDueRuleChanges,
     )
 }
 

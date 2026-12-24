@@ -3,6 +3,9 @@
     <string name="overlay_title">Keel is holding this app</string>
     <string name="overlay_body">Finish one habit to earn it back.</string>
     <string name="overlay_home">Go home</string>
+    <string name="overlay_soft_wait">Dismiss ready in %1$d s</string>
+    <string name="overlay_soft_ready">Not now · 15 min</string>
+    <string name="overlay_pass">Emergency pass · 15 min (%1$d left)</string>
     <plurals name="overlay_habits_left">
         <item quantity="one">%1$d habit left</item>
         <item quantity="other">%1$d habits left</item>
@@ -13,4 +16,9 @@
     <string name="watch_title">Keel is watching</string>
     <string name="watch_text">One demo app is blocked while you test.</string>
     <string name="watch_stop">Stop</string>
+
+    <string name="device_admin_label">Keel uninstall protection</string>
+    <string name="device_admin_description">Stops Keel from being uninstalled without first turning off device admin in Settings.</string>
+    <string name="device_admin_explanation">Keel will ask to be a device administrator. This only protects Keel from uninstall until you deactivate it in Settings; it grants no other powers. You can always turn it off in Keel or Android Settings.</string>
+    <string name="device_admin_warning">Turning off uninstall protection lets Keel be removed. Your habits and rules stay on the phone.</string>
 </resources>

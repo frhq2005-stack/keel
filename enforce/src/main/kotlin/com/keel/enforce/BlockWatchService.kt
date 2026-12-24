@@ -15,13 +15,25 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import com.keel.data.DatabaseProvider
+import com.keel.data.DeviceId
+import com.keel.data.EventMetaFactory
 import com.keel.data.EventRepository
 import com.keel.domain.BlockTarget
 import com.keel.domain.DayProgress
 import com.keel.domain.DecideContext
+import com.keel.domain.EMERGENCY_PASSES_PER_MONTH
+import com.keel.domain.EmergencyPass
+import com.keel.domain.HabitEvent
 import com.keel.domain.HabitState
+import com.keel.domain.RuleChange
 import com.keel.domain.Verdict
+import com.keel.domain.canUseEmergencyPass
 import com.keel.domain.decide
+import com.keel.domain.dueRuleChanges
+import com.keel.domain.emergencyPassActive
+import com.keel.domain.emergencyPassesUsed
+import com.keel.domain.fold
+import com.keel.domain.softDismissActive
 import java.time.LocalDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +62,8 @@ class BlockWatchService : Service() {
     private lateinit var reader: ForegroundAppReader
     private lateinit var overlay: BlockOverlay
     private lateinit var essentials: Set<String>
+    private lateinit var repository: EventRepository
+    private lateinit var meta: EventMetaFactory
 
     @Volatile
     private var logState = HabitState()
@@ -76,7 +90,8 @@ class BlockWatchService : Service() {
         registerScreenReceiver()
         WatchStatus.setRunning(true)
 
-        val repository = EventRepository(DatabaseProvider.get(this).eventDao())
+        repository = EventRepository(DatabaseProvider.get(this).eventDao())
+        meta = EventMetaFactory(deviceId = DeviceId.get(this))
         scope.launch { repository.state.collect { logState = it } }
         scope.launch {
             screenOn.collectLatest { on ->
@@ -116,11 +131,10 @@ class BlockWatchService : Service() {
 
     private suspend fun watchLoop() {
         while (currentCoroutineContext().isActive) {
-            val problem = when {
-                !Enforcement.hasUsageAccess(this) -> "Usage access is off. Keel cannot see apps."
-                !Enforcement.canDrawOverlays(this) -> "Display over other apps is off. Keel cannot block."
-                else -> null
-            }
+            val problem = permissionProblem(
+                Enforcement.hasUsageAccess(this),
+                Enforcement.canDrawOverlays(this),
+            )
             WatchStatus.setProblem(problem)
             if (problem == null) {
                 try {
@@ -136,22 +150,54 @@ class BlockWatchService : Service() {
         }
     }
 
+    /** Apply any S2/S3 loosening whose cooldown ended, even while the app was closed. */
+    private suspend fun commitDueRuleChanges() {
+        val wall = BootClock.wallMillis()
+        val elapsed = BootClock.elapsedMillis()
+        val boot = BootClock.bootId(this)
+        for (request in dueRuleChanges(logState, wall, elapsed, boot)) {
+            val underlying = when (val change = request.change) {
+                is RuleChange.SaveGroup -> HabitEvent.BlockGroupSaved(change.group)
+                is RuleChange.RemoveGroup -> HabitEvent.BlockGroupRemoved(change.id)
+            }
+            append(HabitEvent.RuleChangeCommitted(request.id, wall))
+            append(underlying)
+            Log.i(TAG, "committed due rule change ${request.id}")
+        }
+    }
+
+    /** Ordered writes: callers must be in a coroutine so a commit precedes its rule event. */
+    private suspend fun append(event: HabitEvent) {
+        try {
+            if (repository.append(event, meta.next())) logState = fold(logState, event)
+        } catch (t: Throwable) {
+            Log.e(TAG, "event append failed", t)
+            WatchStatus.setError("Log: ${t.message ?: t::class.simpleName}")
+        }
+    }
+
     private suspend fun pollOnce() {
-        val now = System.currentTimeMillis()
+        commitDueRuleChanges()
+        val now = BootClock.wallMillis()
         val changes = reader.resumedBetween(queryFrom - OVERLAP_MILLIS, now)
         queryFrom = now
         latestForeground(changes)?.let { lastForeground = it.packageName }
         val foreground = lastForeground
         if (foreground == null) {
-            WatchStatus.recordPoll(null, "no app seen yet", System.currentTimeMillis())
+            WatchStatus.recordPoll(null, "no app seen yet", BootClock.wallMillis())
             return
         }
 
+        val wall = BootClock.wallMillis()
+        val elapsed = BootClock.elapsedMillis()
+        val boot = BootClock.bootId(this)
         val clock = LocalDateTime.now()
         val today = clock.toLocalDate()
         val progress = DayProgress(
             doneHabits = logState.habits.keys.filter { logState.isDone(it, today) }.toSet(),
         )
+        val passActive = emergencyPassActive(logState, wall, elapsed, boot)
+        val dismissActive = softDismissActive(logState, wall, elapsed, boot)
         val verdict = decide(
             groups = logState.blockGroups.values.toList(),
             target = BlockTarget.App(foreground),
@@ -160,19 +206,28 @@ class BlockWatchService : Service() {
                 progress = progress,
                 selfPackage = packageName,
                 essentials = essentials,
+                emergencyPassActive = passActive,
+                softDismissActive = dismissActive,
             ),
         )
         val verdictText = when (verdict) {
             is Verdict.Allow -> "allow (${verdict.reason.name.lowercase()})"
             is Verdict.Block -> "block ${verdict.groupId} (${verdict.habitsLeft} left)"
         }
-        WatchStatus.recordPoll(foreground, verdictText, System.currentTimeMillis())
+        WatchStatus.recordPoll(foreground, verdictText, BootClock.wallMillis())
         Log.d(TAG, "foreground=$foreground verdict=$verdictText")
 
         // WindowManager needs a Looper: overlays are only touched on the main thread.
         withContext(Dispatchers.Main.immediate) {
             when (verdict) {
-                is Verdict.Block -> showCover(blockMessage(verdict, logState))
+                is Verdict.Block -> {
+                    val message = blockMessage(verdict, logState).copy(
+                        emergencyPassesLeft = if (canUseEmergencyPass(logState, wall, elapsed, boot)) {
+                            EMERGENCY_PASSES_PER_MONTH - emergencyPassesUsed(logState, wall, elapsed, boot)
+                        } else 0,
+                    )
+                    showCover(message)
+                }
                 is Verdict.Allow -> hideOverlay()
             }
         }
@@ -183,7 +238,12 @@ class BlockWatchService : Service() {
         if (message == coveredMessage) return
         hideOverlay()
         try {
-            overlay.show(message, ::goHome)
+            overlay.show(
+                message = message,
+                onGoHome = ::goHome,
+                onSoftDismiss = { onSoftDismiss() },
+                onEmergencyPass = { onEmergencyPass() },
+            )
             coveredMessage = message
             WatchStatus.setCovered(lastForeground)
         } catch (t: Throwable) {
@@ -197,6 +257,37 @@ class BlockWatchService : Service() {
         overlay.hide()
         coveredMessage = null
         WatchStatus.setCovered(null)
+    }
+
+    /** Main thread only (the overlay button calls it). */
+    private fun onSoftDismiss() {
+        hideOverlay()
+        scope.launch {
+            append(
+                HabitEvent.SoftDismissed(
+                    atWallMillis = BootClock.wallMillis(),
+                    elapsedMillis = BootClock.elapsedMillis(),
+                    bootId = BootClock.bootId(this@BlockWatchService),
+                ),
+            )
+        }
+    }
+
+    /** Main thread only (the overlay button calls it). S4 is always logged. */
+    private fun onEmergencyPass() {
+        hideOverlay()
+        scope.launch {
+            append(
+                HabitEvent.EmergencyPassUsed(
+                    EmergencyPass(
+                        id = java.util.UUID.randomUUID().toString(),
+                        atWallMillis = BootClock.wallMillis(),
+                        elapsedMillis = BootClock.elapsedMillis(),
+                        bootId = BootClock.bootId(this@BlockWatchService),
+                    ),
+                ),
+            )
+        }
     }
 
     /** Main thread only (the overlay button calls it). */
@@ -269,6 +360,13 @@ class BlockWatchService : Service() {
     }
 
     companion object {
+        /** Lost permissions are named plainly on Focus instead of failing silently. */
+        fun permissionProblem(usageAccess: Boolean, overlay: Boolean): String? = when {
+            !usageAccess -> "Usage access is off. Keel cannot see apps."
+            !overlay -> "Display over other apps is off. Keel cannot block."
+            else -> null
+        }
+
         const val ACTION_STOP = "com.keel.enforce.STOP"
         private const val TAG = "KeelWatch"
         private const val CHANNEL_ID = "watch"
